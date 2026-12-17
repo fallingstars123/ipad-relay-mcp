@@ -19,6 +19,8 @@ import relay_client  # noqa: E402
 def run_command(command, home, timeout=60):
     """Execute a `python3 -c ...` Relay command locally with HOME set to `home`."""
     argv = shlex.split(command)
+    if argv and argv[0] == "echo":
+        return {"stdout": " ".join(argv[1:]) + "\n", "stderr": "", "status": 0}
     assert argv[:2] == ["python3", "-c"], argv[:2]
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), PYTHONIOENCODING="utf-8")
     done = subprocess.run([sys.executable, "-c", argv[2]], capture_output=True, text=True,

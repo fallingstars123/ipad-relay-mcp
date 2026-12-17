@@ -185,16 +185,28 @@ def checkpoint_load(name, default=None):
 
 
 _last = [0.0]
+_prog = [None]
 
 
 def progress(fraction, message=""):
-    if time.time() - _last[0] < 0.5 and float(fraction) < 1:
+    _prog[0] = max(0.0, min(1.0, float(fraction)))
+    if time.time() - _last[0] < 0.5 and _prog[0] < 1:
         return
     _last[0] = time.time()
     os.makedirs(os.path.dirname(progress_path), exist_ok=True)
     with open(progress_path + ".tmp", "w", encoding="utf-8") as fh:
-        json.dump({"progress": max(0.0, min(1.0, float(fraction))), "progress_message": str(message)[:200]}, fh)
+        json.dump({"progress": _prog[0], "progress_message": str(message)[:200], "stage": _stage[0],
+                   "heartbeat": time.time()}, fh)
     os.replace(progress_path + ".tmp", progress_path)
+
+
+_stage = ["running"]
+
+
+def stage(name):
+    _stage[0] = str(name)[:64]
+    _last[0] = 0.0
+    progress(0.0 if _prog[0] is None else _prog[0], "")
 
 
 def peak_memory():
@@ -227,7 +239,7 @@ if MEASURE:
 try:
     exec(compile(base64.b64decode(SRC), "<local>", "exec"),
          {"__name__": "__main__", "TASK_ID": TID, "WORKSPACE": workspace, "progress": progress,
-          "checkpoint_save": checkpoint_save, "checkpoint_load": checkpoint_load})
+          "stage": stage, "checkpoint_save": checkpoint_save, "checkpoint_load": checkpoint_load})
 except SystemExit as exc:
     status = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
     if isinstance(exc.code, str):
@@ -299,7 +311,7 @@ def run_local(code, task_id, *, measure=False, timeout=600, python=None, registr
     env = dict(os.environ, IRL_TASK_ID=task_id, IRL_SRC=payload, IRL_HOME=str(home),
                IRL_METRICS=metrics_path, IRL_MEASURE="1" if measure else "0", PYTHONIOENCODING="utf-8")
     started = time.perf_counter()
-    proc = subprocess.Popen([python or sys.executable, "-I", "-c", _LOCAL_RUNNER], stdout=subprocess.PIPE,
+    proc = subprocess.Popen([python or relay_config.local_python(), "-I", "-c", _LOCAL_RUNNER], stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, env=env, text=True, encoding="utf-8", errors="replace",
                             cwd=str(home))
     registry.add(task_id, proc)

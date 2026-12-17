@@ -10,6 +10,9 @@ The journal runner gives task code a few helpers:
   progress(fraction, message="")          record progress in the journal
   checkpoint_save(name, obj)              store a JSON-serializable checkpoint
   checkpoint_load(name, default=None)     read it back, also from a later task
+  stage(name)                             mark a named step in the journal
+On a-Shell, decoding JSON (json.load, checkpoint_load) before importing SciPy makes that
+import fail, so do imports first. The runner itself decodes no JSON before task code.
 Output stored in the journal is redacted: the Relay token from .relay.json,
 PEM private key blocks and terminal colour codes are removed before writing.
 """
@@ -74,25 +77,44 @@ _PEM = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*P
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 
+def _strings(text):
+    """Yield (literal, index after it) for each JSON string literal, without decoding JSON.
+    On a-Shell, decoding any JSON before a SciPy import breaks that import, so the runner
+    must not call json.load before task code runs."""
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            j, buf = i + 1, []
+            while j < n and text[j] != '"':
+                if text[j] == "\\" and j + 1 < n:
+                    buf.append(text[j:j + 2])
+                    j += 2
+                else:
+                    buf.append(text[j])
+                    j += 1
+            yield "".join(buf), j + 1
+            i = j + 1
+        else:
+            i += 1
+
+
 def _load_secrets():
     found = set()
     try:
         with open(os.path.expanduser(RELAY_CONFIG), encoding="utf-8") as fh:
-            config = json.load(fh)
+            text = fh.read()
     except Exception:
         return found
-
-    def walk(node, key):
-        if isinstance(node, dict):
-            for k, v in node.items():
-                walk(v, str(k).lower())
-        elif isinstance(node, list):
-            for v in node:
-                walk(v, key)
-        elif isinstance(node, str) and ("token" in key or "secret" in key or "password" in key) and len(node) >= 8:
-            found.add(node)
-
-    walk(config, "")
+    key = None
+    for literal, end in _strings(text):
+        rest = text[end:].lstrip()
+        if rest.startswith(":"):
+            key = literal.lower()
+            continue
+        if key and ("token" in key or "secret" in key or "password" in key) and len(literal) >= 8:
+            found.add(literal)
+            if "\\" in literal:
+                found.add(literal.replace("\\/", "/"))
     return found
 
 
@@ -126,33 +148,18 @@ for name in os.listdir(directory):
         pass
 
 
-import threading
-_lock = threading.Lock()
 _current = {}
 
 
 def save(**record):
     """Write the journal atomically. Each write also refreshes the heartbeat."""
-    with _lock:
-        _current.clear()
-        _current.update(record)
-        _current.update(task_id=TID, request_id=RID, version=VERSION, pid=os.getpid(),
-                        heartbeat=time.time())
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump(_current, fh)
-        os.replace(tmp, path)
-
-
-def _beat(stop):
-    while not stop.wait(HEARTBEAT):
-        with _lock:
-            if _current.get("state") != "running":
-                return
-            _current["heartbeat"] = time.time()
-            with open(path + ".tmp", "w", encoding="utf-8") as fh:
-                json.dump(_current, fh)
-            os.replace(path + ".tmp", path)
+    _current.clear()
+    _current.update(record)
+    _current.update(task_id=TID, request_id=RID, version=VERSION, pid=os.getpid(), heartbeat=time.time())
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(_current, fh)
+    os.replace(tmp, path)
 
 
 class Tee:
@@ -229,9 +236,9 @@ def checkpoint_load(name, default=None):
 
 
 workspace = os.path.expanduser(WORK_DIR)
+# No heartbeat thread: in a-Shell, any live Python thread makes a later NumPy import fail
+# (verified on iPadOS with NumPy 2.3.1). Heartbeats are written by stage() and progress().
 _running()
-_stop = threading.Event()
-threading.Thread(target=_beat, args=(_stop,), daemon=True).start()
 state["stage"] = "running"
 out, err = Tee(sys.stdout), Tee(sys.stderr)
 sys.stdout, sys.stderr = out, err
@@ -260,7 +267,6 @@ finally:
     sys.stdout.flush()
     sys.stderr.flush()
     sys.stdout, sys.stderr = out.stream, err.stream
-_stop.set()
 metrics = {"cpu_thread_s": time.thread_time() - cpu0}
 if MEASURE:
     metrics["tracemalloc_peak_bytes"] = tracemalloc.get_traced_memory()[1]
@@ -278,9 +284,6 @@ def _header(**values) -> str:
     return "".join(f"{key} = {value!r}\n" for key, value in values.items())
 
 
-HEARTBEAT_S = 5
-
-
 def journaled_command(code: str, task_id: str, *, measure_memory: bool = False, request_id=None) -> str:
     """Run trusted source and record its state in JOB_DIR/<task_id>.json on the iPad.
     request_id identifies this delivery attempt; it is stored in the journal."""
@@ -288,8 +291,7 @@ def journaled_command(code: str, task_id: str, *, measure_memory: bool = False, 
     rid = check_task_id(request_id) if request_id else new_task_id()
     header = _header(TID=check_task_id(task_id), RID=rid, JOB_DIR=JOB_DIR, WORK_DIR=WORK_DIR,
                      RELAY_CONFIG=RELAY_CONFIG, LIMIT=OUTPUT_LIMIT, KEEP_DAYS=KEEP_DAYS,
-                     VERSION=JOURNAL_VERSION, MEASURE=bool(measure_memory), HEARTBEAT=HEARTBEAT_S,
-                     SRC=payload)
+                     VERSION=JOURNAL_VERSION, MEASURE=bool(measure_memory), SRC=payload)
     return _wrap(header + _REDACT + _RUNNER)
 
 
