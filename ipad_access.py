@@ -1,5 +1,4 @@
 """Windows credential storage, scoped by iPad IP."""
-import base64
 import getpass
 import ipaddress
 import os
@@ -7,6 +6,7 @@ import sys
 
 import win32cred as wc
 import relay_client as relay
+from ipad_commands import python_command  # noqa: F401  (re-exported for direct.py)
 
 IP = str(ipaddress.IPv4Address(os.environ["IPAD_IP"]))
 TARGET = f"aShellRelay/relay.local:8765/{IP}"
@@ -15,14 +15,6 @@ TARGET = f"aShellRelay/relay.local:8765/{IP}"
 def credential():
     record = wc.CredRead(TARGET, wc.CRED_TYPE_GENERIC, 0)
     return record["CredentialBlob"].decode("utf-16-le")
-
-
-def python_command(code):
-    src = code.encode("utf-8")
-    if not src.strip() or len(src) > 32768:
-        raise ValueError("Expected 1 to 32768 bytes of Python source")
-    payload = base64.b64encode(src).decode("ascii")
-    return f"""python3 -c "import base64;exec(compile(base64.b64decode('{payload}'),'<ipad>','exec'))" """.strip()
 
 
 if __name__ == "__main__":
