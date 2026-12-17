@@ -1,0 +1,16 @@
+*.key
+*.p12
+*.pfx
+*.pem
+.relay.json
+.env*
+__pycache__/
+*.der
+*.csr
+*.srl
+*.crt
+*.zip
+*.mp4
+*.log
+.venv/
+pair-status.json
