@@ -597,6 +597,11 @@ class BalancedAdmissionTests(EnvCase):
             self.assertFalse(d["ok"])
             self.assertEqual(d["physical_basis"], "private")
             self.assertTrue(d["physical_basis_note"])
+            # 1.75 GiB left would pass the calibrated floor but must fail fallback.
+            borderline = dict(mem, physical_available=private + 1792 * ub.MiB)
+            self.assertFalse(ub.admission([], borderline, {}, private, cfg, resident=r)["ok"])
+            borderline["physical_available"] = private + 2 * GiB
+            self.assertTrue(ub.admission([], borderline, {}, private, cfg, resident=r)["ok"])
 
     def test_floor_breach_in_history_disables_balanced(self):
         p = self.project()

@@ -948,10 +948,13 @@ def admission(builds, mem, pressure_state, estimate_bytes, profile=None, paging=
                           "against the private estimate again")
         else:
             demand, basis = r["bytes"], "resident"
+        if basis == "private":
+            # Restore the conservative reserve too, respecting explicit overrides.
+            reserve = max(reserve, creserve)
     after = avail - demand
     label = "resident (working-set)" if basis == "resident" else "private"
     check(f"physical memory after the build's expected {label} peak", after >= reserve, round(after / MiB),
-          f">= {cfg['reserve_mib']} MiB",
+          f">= {reserve // MiB} MiB",
           f"{avail / GiB:.1f} GiB physical memory is available; the build is expected to need "
           f"{demand / GiB:.1f} GiB more ({label}), which would leave {after / GiB:.1f} GiB, less than the "
           f"{reserve / GiB:.1f} GiB reserve (free {max(0.0, (reserve - after) / GiB):.1f} GiB, your choice how)")
