@@ -6,9 +6,30 @@
 
 Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay). Send a script directly or use the local stdio Model Context Protocol (MCP) server with Codex or another MCP client.
 
-- `ipad_pwd()` returns the working directory on the iPad.
-- `ipad_python(code, task_id=None)` runs Python 3 on the iPad and returns `stdout`, `stderr`, the exit `status` and a `task_id`. Each run is journaled on the iPad, and a reused `task_id` is refused, so a task never runs twice by accident.
-- `ipad_result(task_id)` reads a journaled task: `running`, `done` or `missing`, with its output. After a timeout, call this instead of running the task again.
+**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. It has 20 tools:
+
+| Group | Tools |
+|---|---|
+| Run (existing) | `ipad_pwd`, `ipad_python(code, task_id=None, measure_memory=False)`, `ipad_result(task_id)` |
+| Status | `ipad_status`, `ipad_health`, `ipad_resources`, `ipad_capabilities` |
+| Queue | `ipad_submit`, `ipad_progress`, `ipad_cancel` (queued and local tasks; Relay cannot cancel a running iPad task) |
+| Files | `ipad_upload`, `ipad_download`, `ipad_cleanup` (off until `IPAD_RELAY_ALLOWED_DIRS` is set) |
+| Compute | `compute_local`, `compute_remote`, `compute_recommend`, `compute_auto`, `compute_hybrid`, `compute_benchmark` |
+| Experimental | `ipad_codex_task` (off by default; blocked on iPadOS, see [Research](docs/RESEARCH.en.md)) |
+
+- Every iPad run is journaled. If the connection breaks, the server reads the journal:
+  - a task that never started is sent once more with the same id
+  - a task that did start is never re-sent
+  - a reused `task_id` returns the first run's result
+- Outcomes are explicit: `completed`, `failed`, `unknown`, `interrupted`, `unavailable`, `cancelled`.
+- `compute_recommend` and `compute_auto` pick the device and algorithm under a policy:
+  - `performance_first`, `memory_first`, `cpu_relief`, `balanced`, `local_only`, `ipad_only` or `hybrid`
+  - the decision uses live PC memory and CPU, tested iPad capabilities and timing history
+  - protected work (training, rendering, interactive or engine work) always stays on the PC
+
+Documentation: [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
+[Benchmarks](docs/BENCHMARKS.en.md) · [Research: iPad GPU and Codex](docs/RESEARCH.en.md) ·
+[Troubleshooting](docs/TROUBLESHOOTING.en.md) · [Changelog](CHANGELOG.en.md)
 
 **Chunk first.** If the goal is only to lower the PC’s peak memory, processing the data in blocks on the PC usually beats offloading. In the [follow-up measurements](#follow-up-chunking-and-true-peak-memory), chunking cut the PC’s peak working set from 123 MiB to 30 MiB, about what the direct Relay client itself uses, and was faster end to end. Use the iPad when the PC’s CPU is busy with other work and the task can generate its own inputs and return a small result. Examples include Monte Carlo simulations, parameter sweeps and blockwise statistics. The two machines have separate filesystems and memory. The iPad cannot read Windows paths directly or expand your PC’s RAM or GPU memory.
 
@@ -44,7 +65,7 @@ We sampled the Windows process tree about every 40 ms. Summing working sets can 
 
 - The true peak for the whole grid is 123 MiB. The sampled 88.5 MiB in the first table missed the peak.
 - Chunking gives the same count with a peak of about 30 MiB. That is roughly Python plus NumPy alone, and close to the 29.3 MiB of the direct Relay client.
-- A persistent MCP server holds about 59 MiB for as long as the client keeps it running. That is more than the chunked task’s whole peak. For memory-sensitive batch runs, use `direct.py`.
+- A persistent MCP server holds about 59 MiB for as long as the client keeps it running. That is more than the chunked task’s whole peak. Once it is running, though, each further iPad task adds almost nothing: 0.00–0.07 MiB in the [2.0 benchmarks](docs/BENCHMARKS.en.md), against 27 MiB for a fresh direct client and 120 MiB for a fresh MCP client and server. For a single memory-sensitive run, use `direct.py`. For repeated offloading, keep one MCP session.
 - NumPy 2.3.1 was not consistently faster than 1.26.0 on the PC, so the version difference does not explain the iPad’s faster compute time.
 - Elapsed times varied by up to about 2× between repeated batches on this laptop, so treat them as rough. Chunked runs were faster in every batch.
 - On the iPad (NumPy 2.3.1, one run each through MCP), the whole grid took 0.83 s with a `tracemalloc` peak of 76.0 MiB. 16-row chunks took 0.81 s with a peak of 1.4 MiB.
@@ -92,21 +113,38 @@ Run `relay tokens` on the iPad and enter the token only at the hidden local prom
 & $py check_mcp.py
 ```
 
-The direct test should print 5050 in `stdout`. The MCP test checks the working directory, computes 20 factorial, reads the task back with `ipad_result` and confirms that a reused `task_id` is refused.
+The direct test should print 5050 in `stdout`. `check_mcp.py` starts the server and calls every tool that is safe against the iPad:
+- the original tools, and journal recovery for a reused `task_id`
+- status, health and resources
+- local and remote compute, with recommend and auto
+- the queue, with idempotency
+- a hybrid job with a cross-device check
+- a benchmark, cleanup, and the expected refusal of `ipad_codex_task`
+
+Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad.
 
 ## Codex and command-line usage
 
-The first command registers the server with Codex. The second sends a calculation through the standalone MCP client. The third runs the benchmark through the direct client.
+`register_codex.py` points the `ipad_relay` entry in Codex's `config.toml` at this repository:
+- it backs the file up to `config.toml.bak-<time>` first
+- it changes only the `[mcp_servers.ipad_relay]` section
+- it passes `IPAD_IP`, `LOCALAPPDATA` and, optionally, `IPAD_RELAY_LOCAL_PYTHON` (a Python with NumPy for local tasks)
+
+Restart Codex afterwards. `--rollback` restores the newest backup.
 
 ```powershell
-codex mcp add ipad_relay --env "IPAD_IP=$env:IPAD_IP" --env "LOCALAPPDATA=$env:LOCALAPPDATA" -- "$py" -B (Resolve-Path .\ipad_mcp.py).Path
+$env:IPAD_RELAY_LOCAL_PYTHON = (Get-Command python).Source   # a Python that has NumPy
+& $py register_codex.py --dry-run
+& $py register_codex.py
 'print(6*7)' | & $py call_ipad.py
 Get-Content -Raw benchmark.py | & $py direct.py
 ```
 
+`codex mcp add ipad_relay --env "IPAD_IP=$env:IPAD_IP" --env "LOCALAPPDATA=$env:LOCALAPPDATA" -- "$py" -B (Resolve-Path .\ipad_mcp.py).Path` still works, but it does not keep a backup.
+
 The benchmark requires NumPy on the iPad. To compare against local execution, run `python benchmark.py` in a Windows Python environment with NumPy installed.
 
-Use `print()` for results. Check `status` even when the request succeeds. The Python tools accept up to 32 KiB of source, and MCP limits each output stream to 32,000 characters. A 50-second network timeout does not cancel a running task. Instead of retrying, call `ipad_result` with the `task_id` from the timeout message. Relay runs one command at a time, so `ipad_result` waits until a running task finishes and then returns its output. If `ipad_result` also times out, the task is still running; check again later. If it returns `running`, the task stopped without finishing, probably because iPadOS suspended a-Shell. Run it again with a new `task_id`.
+Use `print()` for results. Check `status` even when the request succeeds. The Python tools accept up to 32 KiB of source, and MCP limits each output stream to 32,000 characters. A 50-second network timeout does not cancel a running task. Instead of retrying, call `ipad_result` with the `task_id` from the timeout message. Relay runs one command at a time, so `ipad_result` waits until a running task finishes and then returns its output. If `ipad_result` also times out, the task is still running; check again later. If it returns `interrupted`, the task stopped without finishing, probably because iPadOS suspended a-Shell. Its side effects are unknown: check its outputs or checkpoints before running it again with a new `task_id`.
 
 In testing, a 65-second task timed out at 50 seconds, and `ipad_result` returned its output once it finished.
 
@@ -123,6 +161,7 @@ python -m unittest discover -s tests
 - Keep mutual TLS enabled. The client verifies the imported server certificate and the hostname `relay.local` while connecting to the configured IP. Relay also requires a client certificate and token.
 - Never expose the Relay port to the public internet. Run `relay off` on the iPad when finished.
 - Only connect trusted clients. Output redaction cannot guarantee that secrets stay hidden. Keep keys, tokens, configuration files and logs out of Git and public issues.
+- File transfer is off until `IPAD_RELAY_ALLOWED_DIRS` names the folders it may use, and it always refuses credential-like files. See [Security](docs/SECURITY.en.md).
 - Run `codex mcp remove ipad_relay` to unregister the server. Delete the corresponding aShellRelay entry in Windows Credential Manager to remove the saved credential.
 
 This independent client uses the Relay service provided by a-Shell. Released under the [MIT License](LICENSE).

@@ -1,0 +1,36 @@
+# Troubleshooting
+
+[简体中文](TROUBLESHOOTING.md) · **English**
+
+Start with `ipad_health`: it checks Relay, Python start, NumPy, the journal folder, the iPad's free space
+and the client certificate's expiry, and returns advice.
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| `Cannot reach Relay …` / outcome `unavailable` | a-Shell is in the background, the screen is locked, Relay is off, or the IP changed | Bring a-Shell to the foreground, run `relay status`, check `IPAD_IP`. The task was not delivered, so sending it again is safe. |
+| Certificate verification failed | the iPad's server certificate changed (Relay re-created it) | Copy the new public `.relay-cert.pem` and run `import_server.py` after comparing fingerprints. |
+| HTTP 401 / 403 | wrong or missing token, or the client certificate is not trusted | Run `python ipad_access.py` locally (hidden prompt). Check the client CA on the iPad. Do not generate new certificates unless they are really invalid. |
+| outcome `unknown` | the response was lost after the task started, or the journal read timed out because Relay is still busy | Wait, then `ipad_result(task_id)`. Do not re-run. |
+| outcome `interrupted` | a-Shell was suspended or restarted mid-task | Side effects are unknown. Check the task's own outputs or checkpoints, then decide whether to submit it again with a new id. |
+| `task id … was already used` | the same `task_id` was sent twice | Intended: the original result is returned (`recovered: true`). Use a new id for a new run. |
+| SciPy, scikit-learn or pandas import fails on the iPad with `'numpy.ufunc' object has no attribute '__name__'` | something ran before the import that a-Shell's NumPy build cannot tolerate: a background thread, JSON decoding, or tracemalloc tracing | Import modules at the top of the task, before `checkpoint_load`, and do not start threads. The runner already avoids all three. |
+| pandas fails on the iPad with an `ImportError: dlopen …` | a native library in a-Shell's pandas build does not load (found by the capability test) | Use NumPy or the standard library on the iPad. Run pandas work on the PC. |
+| GeoPandas hangs Relay | an earlier probe ended in a TLS timeout | It is not tested by default (`include_geopandas=True` opts in). Keep GeoPandas work on the PC. |
+| `ipad_progress` shows `sent` with no progress for an iPad task | Relay serves one command at a time, so a running task cannot be inspected | Wait for it to finish. Local tasks do report live progress. |
+| `ipad_cancel` refuses | the iPad task was already sent | Relay has no cancel. Only queued tasks and local tasks can be cancelled. |
+| Transfer says it is disabled | `IPAD_RELAY_ALLOWED_DIRS` is not set | Set it to the project folders that transfer may use (separated by `;`). |
+| Upload refuses a file | the name looks like a credential or the path is outside the allowed folders | Intended. Rename only if the file truly holds no secrets. |
+| A local tool hangs inside the MCP server, but works from a terminal | a child process inherited the server's stdin pipe (fixed in 2.0) | Update. Child processes now get their own empty stdin. |
+| `compute_*` on the PC fails with `ModuleNotFoundError` | the server's Python has no NumPy | Set `IPAD_RELAY_LOCAL_PYTHON` to a Python that has the libraries. |
+| The iPad runs out of space | Documents is nearly full (the test iPad had about 2.5 GB free) | `ipad_cleanup(everything=True)` clears the workspace. Journals expire after 7 days. |
+
+## Logs
+
+`%LOCALAPPDATA%\aShellRelay\logs\ipad-relay.log` records task ids, outcomes and recovery decisions (no code,
+no tokens). Raise detail with `IPAD_RELAY_LOG_LEVEL=DEBUG`, or turn the file off with `OFF`.
+
+## Reverting
+
+- Certificates: `.\generate.ps1 -Rollback` restores the previous client certificate and key.
+- Codex MCP registration: the installer keeps `config.toml.bak-*` next to `%USERPROFILE%\.codex\config.toml`.
+  Copy it back to undo.
