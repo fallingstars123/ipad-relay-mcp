@@ -218,8 +218,11 @@ class Dispatcher:
     old process lingers). Claims are atomic in the database, and recovery only touches
     tasks whose owner stopped renewing its lease, never a live server's work."""
 
-    def __init__(self, store, transport=None, local_workers=1, recover_every=None):
+    def __init__(self, store, transport=None, local_workers=1, recover_every=None, gate=None):
+        """gate: optional callable() -> {"local_workers": n, "max_peak_mib": m or None,
+        "include_optional": bool}, consulted before each local claim (memory pressure)."""
         self.store = store
+        self.gate = gate
         self.transport = transport
         self.local_workers = max(1, int(local_workers))
         self.recover_every = recover_every or store.lease_s
@@ -233,9 +236,10 @@ class Dispatcher:
         if self.threads:
             return
         self.recover()
-        targets = (["ipad"] if self.transport else []) + ["local"] * self.local_workers
-        for target in targets:
-            th = threading.Thread(target=self._loop, args=(target,), daemon=True, name=f"dispatch-{target}")
+        targets = ([("ipad", 0)] if self.transport else []) + [("local", i) for i in range(self.local_workers)]
+        for target, index in targets:
+            th = threading.Thread(target=self._loop, args=(target, index), daemon=True,
+                                  name=f"dispatch-{target}-{index}")
             th.start()
             self.threads.append(th)
         th = threading.Thread(target=self._recover_loop, daemon=True, name="dispatch-recover")
@@ -291,9 +295,26 @@ class Dispatcher:
         self.wake.set()
         return task, created
 
-    def _loop(self, target):
+    def _limits(self, target, index):
+        """Claim filters for this worker under the gate, or None if it must not claim now."""
+        if target != "local" or self.gate is None:
+            return {}
+        try:
+            g = self.gate() or {}
+        except Exception:
+            self.log.warning("dispatch gate failed; using no limits", exc_info=True)
+            return {}
+        if index >= g.get("local_workers", self.local_workers):
+            return None
+        return {"max_peak_mib": g.get("max_peak_mib"), "include_optional": g.get("include_optional", True)}
+
+    def _loop(self, target, index=0):
         while not self.stop.is_set():
-            task = self.store.claim_next(target)
+            limits = self._limits(target, index)
+            if limits is None:  # this worker is paused by memory pressure
+                self.stop.wait(2.0)
+                continue
+            task = self.store.claim_next(target, **limits)
             if task is None:
                 self.wake.wait(1.0)
                 self.wake.clear()
