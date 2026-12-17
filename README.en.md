@@ -135,6 +135,8 @@ Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --
 - it changes only the `[mcp_servers.ipad_relay]` section
 - it passes `IPAD_IP`, `LOCALAPPDATA` and, optionally, `IPAD_RELAY_LOCAL_PYTHON` (a Python with NumPy for local tasks)
 
+`--unity-projects "C:\path\to\Project"` adds `IPAD_RELAY_UNITY_PROJECTS` (Unity projects the server may build and write generated assets into; separate several with `;`). It is checked to be a Unity project, kept on later runs, and cleared with `--unity-projects ""`.
+
 Restart Codex afterwards. `--rollback` restores the newest backup.
 
 ```powershell

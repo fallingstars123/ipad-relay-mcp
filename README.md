@@ -117,6 +117,8 @@ $env:IPAD_IP = '192.0.2.10'
 - 只修改 `[mcp_servers.ipad_relay]` 一节
 - 传入 `IPAD_IP`、`LOCALAPPDATA`，以及可选的 `IPAD_RELAY_LOCAL_PYTHON`（本地任务使用的、装有 NumPy 的 Python）
 
+`--unity-projects "C:\path\to\Project"` 会写入 `IPAD_RELAY_UNITY_PROJECTS`（服务器可以构建并写入生成资源的 Unity 项目，多个项目用 `;` 分隔）。脚本会检查它是否为 Unity 项目；之后再次运行时保留该值，用 `--unity-projects ""` 清除。
+
 完成后重启 Codex。`--rollback` 恢复最近的备份。
 
 ```powershell

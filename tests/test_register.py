@@ -29,6 +29,7 @@ class RegisterTests(unittest.TestCase):
     def run_script(self, home, *args, ip="192.168.1.20"):
         env = dict(os.environ, CODEX_HOME=str(home), IPAD_IP=ip)
         env.pop("IPAD_RELAY_LOCAL_PYTHON", None)
+        env.pop("IPAD_RELAY_UNITY_PROJECTS", None)
         return subprocess.run([sys.executable, str(ROOT / "register_codex.py"), "--venv-python", sys.executable, *args],
                               capture_output=True, text=True, env=env)
 
@@ -69,6 +70,26 @@ class RegisterTests(unittest.TestCase):
                     self.assertNotIn(b"\r\n", data)
                 self.assertEqual(self.run_script(home, "--rollback").returncode, 0)
                 self.assertEqual((home / "config.toml").read_bytes(), original)
+
+    def test_unity_projects_are_validated_kept_and_cleared(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            proj = home / "My Game & Co"
+            (proj / "ProjectSettings").mkdir(parents=True)
+            (proj / "Assets").mkdir()
+            (proj / "ProjectSettings" / "ProjectVersion.txt").write_text("m_EditorVersion: 6000.3.23f1\n")
+            (home / "config.toml").write_text(CONFIG, encoding="utf-8")
+            bad = self.run_script(home, "--unity-projects", str(home))
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("Not a Unity project", bad.stderr)
+            self.assertEqual((home / "config.toml").read_text(encoding="utf-8"), CONFIG)
+            self.assertEqual(self.run_script(home, "--unity-projects", str(proj)).returncode, 0)
+            line = f"IPAD_RELAY_UNITY_PROJECTS = '{proj.resolve()}'"
+            self.assertIn(line, (home / "config.toml").read_text(encoding="utf-8"))
+            self.assertEqual(self.run_script(home).returncode, 0)  # not given: kept
+            self.assertIn(line, (home / "config.toml").read_text(encoding="utf-8"))
+            self.assertEqual(self.run_script(home, "--unity-projects", "").returncode, 0)  # cleared
+            self.assertNotIn("IPAD_RELAY_UNITY_PROJECTS", (home / "config.toml").read_text(encoding="utf-8"))
 
     def test_refuses_public_ip(self):
         with tempfile.TemporaryDirectory() as tmp:

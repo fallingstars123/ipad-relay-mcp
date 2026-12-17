@@ -6,13 +6,16 @@
 
 Only the [mcp_servers.ipad_relay] section (and its subtables) changes; every other line of
 config.toml is kept byte for byte. The server runs with the Relay venv's Python and gets
-IPAD_IP, LOCALAPPDATA and, if given, IPAD_RELAY_LOCAL_PYTHON. No token is written: the server
+IPAD_IP, LOCALAPPDATA and, if given, IPAD_RELAY_LOCAL_PYTHON and IPAD_RELAY_UNITY_PROJECTS
+(Unity projects the server may build and write generated assets into; kept from the current
+section when not given, cleared with --unity-projects ""). No token is written: the server
 reads it from Windows Credential Manager.
 """
 import argparse
 import ipaddress
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
 import time
@@ -58,6 +61,28 @@ def split(text):
     return "".join(lines[:start]), lines[start:end], "".join(lines[end:])
 
 
+def old_env_value(section_lines, key):
+    """A literal-string value from the existing [ipad_relay.env] table, or None."""
+    for line in section_lines:
+        m = re.match(rf"\s*{re.escape(key)}\s*=\s*'([^']*)'\s*$", line)
+        if m:
+            return m.group(1)
+    return None
+
+
+def unity_projects(value):
+    """Validate a ';'-separated list of Unity project folders; return the cleaned value."""
+    out = []
+    for entry in (v.strip() for v in value.split(os.pathsep)):
+        if not entry:
+            continue
+        root = Path(entry).resolve()
+        if not (root / "ProjectSettings" / "ProjectVersion.txt").is_file() or not (root / "Assets").is_dir():
+            sys.exit(f"Not a Unity project (needs Assets/ and ProjectSettings/ProjectVersion.txt): {entry}")
+        out.append(str(root))
+    return os.pathsep.join(dict.fromkeys(out))
+
+
 def build(python, server, env):
     out = [f"[{SECTION}]\n", f"command = {literal(python)}\n",
            f"args = [\"-B\", {literal(server)}]\n", "\n", f"[{SECTION}.env]\n"]
@@ -73,6 +98,9 @@ def main():
     ap.add_argument("--local-python", default=os.environ.get("IPAD_RELAY_LOCAL_PYTHON"),
                     help="Python with NumPy for local tasks (optional)")
     ap.add_argument("--venv-python", default=None, help="Python that runs the server (default: Relay venv)")
+    ap.add_argument("--unity-projects", default=os.environ.get("IPAD_RELAY_UNITY_PROJECTS"),
+                    help="Unity project folders the server may build and write assets into, separated by ';' "
+                         "(default: keep the current value; \"\" clears it)")
     args = ap.parse_args()
     path = config_path()
     if args.rollback:
@@ -104,6 +132,9 @@ def main():
         env["IPAD_RELAY_LOCAL_PYTHON"] = args.local_python
     text = read(path)
     before, old, after = split(text)
+    projects = args.unity_projects if args.unity_projects is not None else old_env_value(old, "IPAD_RELAY_UNITY_PROJECTS")
+    if projects:
+        env["IPAD_RELAY_UNITY_PROJECTS"] = unity_projects(projects)
     eol = "\r\n" if "\r\n" in text else "\n"
     new = build(venv, server, env).replace("\n", eol)
     if args.dry_run:
