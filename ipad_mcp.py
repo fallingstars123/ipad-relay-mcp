@@ -6,7 +6,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel
 from ipad_access import IP, credential, relay
 from ipad_commands import (OUTPUT_LIMIT, check_task_id, journaled_command, new_task_id,
-                           result_command)
+                           outcome_of, result_command)
 
 TIMEOUT = 50
 server = FastMCP("iPad Relay")
@@ -25,7 +25,10 @@ class TaskOutput(Output):
 
 class TaskResult(BaseModel):
     task_id: str
-    state: Literal["running", "done", "missing"]
+    state: Literal["running", "done", "missing", "interrupted"]
+    outcome: Optional[str] = None
+    stage: Optional[str] = None
+    heartbeat: Optional[float] = None
     status: Optional[int] = None
     stdout: str = ""
     stderr: str = ""
@@ -95,6 +98,7 @@ def ipad_result(task_id: str) -> TaskResult:
     if result["status"] != 0:
         raise RuntimeError("Could not read the journal: " + clean(result["stderr"], token)[-2000:])
     record = json.loads(result["stdout"])
+    record["outcome"] = outcome_of(record)
     for field in ("stdout", "stderr"):
         record[field] = clean(record.get(field, ""), token)
     return TaskResult(**record)

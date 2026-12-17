@@ -1,6 +1,8 @@
 # First-time setup: .\generate.ps1
 # Yearly client certificate renewal, with no change on the iPad: .\generate.ps1 -Renew
-param([switch]$Renew)
+# Undo the most recent renewal: .\generate.ps1 -Rollback
+param([switch]$Renew, [switch]$Rollback)
+if ($Renew -and $Rollback) { throw 'Use -Renew or -Rollback, not both.' }
 $ErrorActionPreference = 'Stop'
 $openssl = (Get-Command openssl.exe -ErrorAction SilentlyContinue).Source
 if (!$openssl) { $openssl = Join-Path $env:ProgramFiles 'Git\usr\bin\openssl.exe' }
@@ -19,7 +21,32 @@ function New-ClientCert([string]$Key, [string]$Cert) {
     Invoke-RelayOpenSSL x509 -req -in client.csr -CA client-ca.pem -CAkey client-ca.key -CAcreateserial -out $Cert -days 365 -extfile client.ext
     Invoke-RelayOpenSSL verify -purpose sslclient -CAfile client-ca.pem $Cert
 }
+function Test-KeyMatchesCert([string]$Key, [string]$Cert) {
+    $fromKey = (& $openssl pkey -in $Key -pubout) -join "`n"
+    $fromCert = (& $openssl x509 -in $Cert -noout -pubkey) -join "`n"
+    return ($fromKey -and $fromKey -eq $fromCert)
+}
 $base = Join-Path $env:LOCALAPPDATA aShellRelay
+
+if ($Rollback) {
+    Push-Location $base
+    try {
+        $latest = Get-ChildItem -Filter 'client.pem.*.bak' | Sort-Object Name -Descending | Select-Object -First 1
+        if (!$latest) { throw "No renewal backup found in $base." }
+        $stamp = $latest.Name.Substring('client.pem.'.Length).Replace('.bak', '')
+        $oldKey = "client.key.$stamp.bak"
+        if (!(Test-Path $oldKey)) { throw "Backup $oldKey is missing; nothing was changed." }
+        if (!(Test-KeyMatchesCert $oldKey $latest.Name)) { throw 'The backup key and certificate do not match; nothing was changed.' }
+        Invoke-RelayOpenSSL verify -purpose sslclient -CAfile client-ca.pem $latest.Name
+        $undo = Get-Date -Format yyyyMMdd-HHmmss
+        Move-Item client.key "client.key.$undo.rolledback"
+        Move-Item client.pem "client.pem.$undo.rolledback"
+        Move-Item $oldKey client.key
+        Move-Item $latest.Name client.pem
+        Write-Host "Restored the client certificate from $stamp. The replaced files end in .$undo.rolledback"
+    } finally { Pop-Location }
+    return
+}
 
 if ($Renew) {
     foreach ($f in 'client-ca.key', 'client-ca.pem') {
@@ -34,15 +61,32 @@ if ($Renew) {
             Write-Warning 'The client CA expires within a year. The new certificate stops working when the CA does.'
             Invoke-RelayOpenSSL x509 -in client-ca.pem -noout -enddate
         }
-        New-ClientCert client.new.key client.new.pem
-        $stamp = Get-Date -Format yyyyMMdd-HHmmss
-        foreach ($f in 'client.key', 'client.pem') {
-            if (Test-Path $f) { Move-Item $f "$f.$stamp.bak" }
+        try {
+            New-ClientCert client.new.key client.new.pem
+            if (!(Test-KeyMatchesCert client.new.key client.new.pem)) { throw 'The new key and certificate do not match.' }
+        } catch {
+            Remove-Item client.new.key, client.new.pem -ErrorAction SilentlyContinue
+            throw "Renewal failed before any file was replaced: $_"
         }
-        Move-Item client.new.key client.key
-        Move-Item client.new.pem client.pem
+        $stamp = Get-Date -Format yyyyMMdd-HHmmss
+        $moved = @()
+        try {
+            foreach ($f in 'client.key', 'client.pem') {
+                if (Test-Path $f) { Move-Item $f "$f.$stamp.bak"; $moved += $f }
+            }
+            Move-Item client.new.key client.key
+            Move-Item client.new.pem client.pem
+        } catch {
+            # Roll back: put the previous files back so the existing pairing keeps working.
+            foreach ($f in 'client.key', 'client.pem') {
+                if ($moved -contains $f) { Move-Item "$f.$stamp.bak" $f -Force }
+            }
+            Remove-Item client.new.key, client.new.pem -ErrorAction SilentlyContinue
+            throw "Renewal failed while swapping files; the previous certificate was restored: $_"
+        }
         Invoke-RelayOpenSSL x509 -in client.pem -noout -enddate
         Write-Host "Renewed the client certificate. Nothing changes on the iPad. Old files end in .$stamp.bak"
+        Write-Host 'Test with: python check_mcp.py   Undo with: .\generate.ps1 -Rollback'
     } finally { Pop-Location }
     return
 }

@@ -14,3 +14,17 @@ __pycache__/
 *.log
 .venv/
 pair-status.json
+# Certificate renewal backups and other sensitive or temporary files
+*.bak
+*.key.*
+*.pem.*
+*.new.key
+*.new.pem
+client.ext
+*.tmp
+*.sqlite3
+*.sqlite3-*
+logs/
+.ipad-relay-*/
+irl-*.json
+bench/results/raw-*.jsonl
