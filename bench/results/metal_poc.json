@@ -1,0 +1,62 @@
+[
+ {
+  "grid": [
+   1024,
+   768
+  ],
+  "max_iter": 256,
+  "numpy": "2.3.1",
+  "device": "Apple A12Z GPU",
+  "metal": {
+   "setup_compile_s": 0.0007023329962976277,
+   "buffers_s": 8.854200132191181e-05,
+   "dispatch_wall_s": 0.0058749159798026085,
+   "gpu_kernel_s": 0.005288958316668868,
+   "threadgroup": 256
+  },
+  "numpy_float32_s": 1.860355000011623,
+  "mismatch_vs_numpy_float32": {
+   "pixels": 0,
+   "fraction": 0.0,
+   "max_abs_count_diff": 0
+  },
+  "numpy_float64_s": 2.071366875024978,
+  "mismatch_vs_numpy_float64": {
+   "pixels": 1995,
+   "fraction": 0.002536773681640625,
+   "max_abs_count_diff": 187
+  },
+  "gpu_total_iterations": 49542845,
+  "ok": true
+ },
+ {
+  "grid": [
+   2048,
+   1536
+  ],
+  "max_iter": 512,
+  "numpy": "2.3.1",
+  "device": "Apple A12Z GPU",
+  "metal": {
+   "setup_compile_s": 0.000701832992490381,
+   "buffers_s": 0.00010620796820148826,
+   "dispatch_wall_s": 0.011380292009562254,
+   "gpu_kernel_s": 0.010797124996315688,
+   "threadgroup": 256
+  },
+  "numpy_float32_s": 14.935723041999154,
+  "mismatch_vs_numpy_float32": {
+   "pixels": 0,
+   "fraction": 0.0,
+   "max_abs_count_diff": 0
+  },
+  "numpy_float64_s": 17.914293291978538,
+  "mismatch_vs_numpy_float64": {
+   "pixels": 11098,
+   "fraction": 0.003527959187825521,
+   "max_abs_count_diff": 421
+  },
+  "gpu_total_iterations": 379992015,
+  "ok": true
+ }
+]
