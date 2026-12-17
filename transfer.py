@@ -257,9 +257,15 @@ def download_bytes(transport, remote_name, *, chunk_bytes=CHUNK_BYTES, partial=N
     info = _remote(transport, _header(WORK_DIR=WORK_DIR, NAME=remote_name), _INFO)
     if info["bytes"] > limits()["max_file_bytes"]:
         raise TransferError("the iPad file exceeds the transfer limit")
-    buf = bytearray(partial.read_bytes()) if partial and partial.exists() else bytearray()
-    if len(buf) > info["bytes"]:
-        buf = bytearray()
+    buf = bytearray()
+    if partial:
+        source = partial.with_name(partial.name + ".source")  # which iPad file the partial bytes belong to
+        if partial.exists() and source.exists() and source.read_text(encoding="ascii").strip() == info["sha256"]:
+            buf = bytearray(partial.read_bytes())
+        if len(buf) > info["bytes"] or not buf:
+            buf = bytearray()
+            partial.write_bytes(b"")  # a different or changed iPad file: start over
+            source.write_text(info["sha256"], encoding="ascii")
     resumed = len(buf)
     wire = 0
     while len(buf) < info["bytes"]:
@@ -275,8 +281,10 @@ def download_bytes(transport, remote_name, *, chunk_bytes=CHUNK_BYTES, partial=N
                 fh.write(raw)
     data = bytes(buf)
     if hashlib.sha256(data).hexdigest() != info["sha256"]:
-        if partial and partial.exists():
-            partial.unlink()
+        if partial:
+            for f in (partial, partial.with_name(partial.name + ".source")):
+                if f.exists():
+                    f.unlink()
         raise TransferError("downloaded file does not match the iPad checksum")
     return data, {"name": remote_name, "bytes": len(data), "sha256": info["sha256"], "resumed_bytes": resumed,
                   "wire_bytes": wire, "verified": True}
@@ -291,8 +299,9 @@ def download(transport, remote_name, local_path, *, overwrite=False, **kw):
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(data)
     os.replace(tmp, path)
-    if partial.exists():
-        partial.unlink()
+    for f in (partial, partial.with_name(partial.name + ".source")):
+        if f.exists():
+            f.unlink()
     summary["path"] = str(path)
     return summary
 

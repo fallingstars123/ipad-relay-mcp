@@ -57,6 +57,29 @@ class TransferTests(unittest.TestCase):
         self.assertEqual((again["resumed"], again["sent"]), (1, 2))
         self.assertTrue(again["verified"])
 
+    def test_download_resumes_and_survives_changed_source(self):
+        data = os.urandom(300_000)
+        transfer.upload_bytes(self.t, data, "big.bin", chunk_bytes=100_000)
+        dest = self.project / "big.bin"
+        # info ok, chunk 0 ok, then the iPad drops away mid-download
+        broken = FakeTransport(self.ipad, ["ok", "ok", "down"])
+        with self.assertRaises(Exception):
+            transfer.download(broken, "big.bin", dest, chunk_bytes=100_000)
+        self.assertFalse(dest.exists())  # never a half-written destination
+        out = transfer.download(self.t, "big.bin", dest, chunk_bytes=100_000)
+        self.assertEqual(out["resumed_bytes"], 100_000)
+        self.assertEqual(dest.read_bytes(), data)
+        self.assertEqual(sorted(p.name for p in self.project.iterdir()), ["big.bin"])  # partial files removed
+        # Interrupt again, then change the file on the iPad: the old partial bytes must not be reused.
+        dest.unlink()
+        with self.assertRaises(Exception):
+            transfer.download(FakeTransport(self.ipad, ["ok", "ok", "down"]), "big.bin", dest, chunk_bytes=100_000)
+        changed = os.urandom(300_000)
+        transfer.upload_bytes(self.t, changed, "big.bin", chunk_bytes=100_000)
+        out = transfer.download(self.t, "big.bin", dest, chunk_bytes=100_000)
+        self.assertEqual(out["resumed_bytes"], 0)
+        self.assertEqual(dest.read_bytes(), changed)
+
     def test_corrupt_part_never_appears(self):
         data = os.urandom(20_000)
         transfer.upload_bytes(self.t, data, "a.bin", chunk_bytes=8192)
