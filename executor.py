@@ -233,7 +233,21 @@ def peak_memory():
 
 status = 0
 t0, c0 = time.perf_counter(), time.process_time()
-if MEASURE:
+if MEASURE:  # same scope as the iPad runner: top-level imports happen before tracing
+    import ast, importlib
+    try:
+        _tree = ast.parse(base64.b64decode(SRC).decode("utf-8"))
+    except SyntaxError:
+        _tree = ast.parse("")
+    for _node in _tree.body:
+        _names = ([a.name for a in _node.names] if isinstance(_node, ast.Import) else
+                  [_node.module] + [_node.module + "." + a.name for a in _node.names if a.name != "*"]
+                  if isinstance(_node, ast.ImportFrom) and _node.level == 0 and _node.module else [])
+        for _n in _names:
+            try:
+                importlib.import_module(_n)
+            except Exception:
+                pass
     import tracemalloc
     tracemalloc.start()
 try:
@@ -253,6 +267,7 @@ metrics = {"elapsed_s": time.perf_counter() - t0, "cpu_s": time.process_time() -
 metrics.update(peak_memory())
 if MEASURE:
     metrics["tracemalloc_peak_bytes"] = tracemalloc.get_traced_memory()[1]
+    metrics["tracemalloc_scope"] = "after top-level imports"
 with open(METRICS, "w", encoding="utf-8") as fh:
     json.dump(metrics, fh)
 sys.exit(status)

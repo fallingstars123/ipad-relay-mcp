@@ -240,7 +240,7 @@ def _cert_days_left():
 @tool
 def ipad_status() -> dict[str, Any]:
     """Quick status: is the iPad reachable, round-trip time, queue counts, settings in force."""
-    status = {"server_version": VERSION, "ipad_ip_set": bool(os.environ.get("IPAD_IP"))}
+    status = {"server_version": VERSION, "server_pid": os.getpid(), "ipad_ip_set": bool(os.environ.get("IPAD_IP"))}
     try:
         t = time.perf_counter()
         rt.transport.run("echo ok", 15)

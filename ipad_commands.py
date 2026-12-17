@@ -244,7 +244,36 @@ out, err = Tee(sys.stdout), Tee(sys.stderr)
 sys.stdout, sys.stderr = out, err
 status = 0
 cpu0 = time.thread_time()
+
+
+def _preimport(src):
+    """Import the task's top-level modules before tracemalloc starts. In a-Shell, importing
+    SciPy while tracemalloc is tracing fails (verified on iPadOS); the peak then covers the
+    task's work, not module loading. A failing import is left for the task to raise."""
+    import ast
+    import importlib
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return 0
+    names = []
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            names += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names += [node.module] + [node.module + "." + a.name for a in node.names if a.name != "*"]
+    done = 0
+    for name in names:
+        try:
+            importlib.import_module(name)
+            done += 1
+        except Exception:
+            pass
+    return done
+
+
 if MEASURE:
+    _preimported = _preimport(base64.b64decode(SRC).decode("utf-8"))
     import tracemalloc
     tracemalloc.start()
 try:
@@ -270,6 +299,7 @@ finally:
 metrics = {"cpu_thread_s": time.thread_time() - cpu0}
 if MEASURE:
     metrics["tracemalloc_peak_bytes"] = tracemalloc.get_traced_memory()[1]
+    metrics["tracemalloc_scope"] = "after top-level imports"
     tracemalloc.stop()
 finished = time.time()
 metrics["elapsed_s"] = finished - started
