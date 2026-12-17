@@ -4,6 +4,7 @@ kernels themselves run only on the iPad (see check_mcp.py --metal)."""
 import ast
 import json
 import os
+from pathlib import Path
 import unittest
 
 from helpers import ROOT  # noqa: F401
@@ -69,6 +70,60 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(name, f"ipad_metal_{sha[:12]}.py")
         self.assertIn(b"fp contract(off)", data)
         self.assertNotIn(b"setFastMathEnabled:\", True", data)
+
+
+class RegionAndCacheTests(unittest.TestCase):
+    def test_region_is_checked(self):
+        req = mb.validate("fbm", {"width": 64, "height": 32}, save="t.raw", fmt="raw16", region=[8, 4, 40, 20])
+        self.assertEqual(req["region"], [8, 4, 40, 20])
+        for bad in ([0, 0, 65, 10], [10, 0, 10, 5], [0, 0, 5], "all"):
+            with self.assertRaises(mb.MetalRequestError):
+                mb.validate("fbm", {"width": 64, "height": 32}, save="t.raw", region=bad)
+        with self.assertRaisesRegex(mb.MetalRequestError, "image kernels"):
+            mb.validate("matmul", {"m": 4, "k": 4, "n": 4}, save="m.npy", region=[0, 0, 1, 1])
+        with self.assertRaisesRegex(mb.MetalRequestError, "save_as"):
+            mb.validate("fbm", {"width": 64, "height": 32}, region=[0, 0, 8, 8])
+
+    def test_cache_key_and_entries(self):
+        import tempfile
+        a = mb.validate("fbm", {"width": 64, "height": 32, "seed": 3}, save="x.raw", fmt="raw16")
+        b = mb.validate("fbm", {"width": 64, "height": 32, "seed": 3}, save="other-name.raw", fmt="raw16")
+        c = mb.validate("fbm", {"width": 64, "height": 32, "seed": 4}, save="x.raw", fmt="raw16")
+        self.assertEqual(mb.cache_key(a), mb.cache_key(b))  # the iPad file name does not matter
+        self.assertNotEqual(mb.cache_key(a), mb.cache_key(c))
+        self.assertNotEqual(mb.cache_key(a), mb.cache_key(dict(a, format="png16")))
+        self.assertIsNone(mb.cache_key(mb.validate("blur", {"width": 8, "height": 8, "input": "in.npy"})))
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = mb.ResultCache(tmp, max_bytes=250)
+            self.assertTrue(cache.put("k1", b"x" * 100, {"format": "raw16"}))
+            data, meta = cache.get("k1")
+            self.assertEqual((data, meta["format"]), (b"x" * 100, "raw16"))
+            (Path(tmp) / "k1.bin").write_bytes(b"tampered")
+            self.assertIsNone(cache.get("k1"))  # a changed entry is dropped, never returned
+            cache.put("k2", b"a" * 100, {})
+            os.utime(Path(tmp) / "k2.bin", (1, 1))
+            cache.put("k3", b"b" * 100, {})
+            cache.put("k4", b"c" * 100, {})
+            self.assertIsNone(cache.get("k2"))  # oldest goes first
+            self.assertIsNotNone(cache.get("k4"))
+            self.assertFalse(cache.put("big", b"z" * 300, {}))
+
+    @unittest.skipIf(np is None, "NumPy not installed")
+    def test_region_save_uses_the_whole_range(self):
+        import tempfile
+        a = np.arange(48, dtype=np.float32).reshape(6, 8)
+        with tempfile.TemporaryDirectory() as tmp:
+            old = im.WORK
+            im.WORK = tmp
+            try:
+                full = im._save(a, "f.raw", "raw16")
+                part = im._save(a[2:4, 1:5], "p.raw", "raw16", float(a.min()), float(a.max()))
+            finally:
+                im.WORK = old
+            f = np.frombuffer(Path(tmp, "f.raw").read_bytes(), "<u2").reshape(6, 8)
+            p = np.frombuffer(Path(tmp, "p.raw").read_bytes(), "<u2").reshape(2, 4)
+        self.assertTrue((f[2:4, 1:5] == p).all())  # tiles line up with the full heightmap
+        self.assertEqual(full["value_range"], part["value_range"])
 
 
 @unittest.skipIf(np is None, "NumPy not installed in this interpreter")

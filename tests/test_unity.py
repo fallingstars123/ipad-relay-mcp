@@ -219,7 +219,7 @@ class PlanTests(EnvCase):
             ub.plan(p, "webgl", execute_method="B.Run")
 
     def test_admission(self):
-        mem = {"physical_available": 6 * GiB, "commit_headroom": 12 * GiB}
+        mem = {"physical_available": 8 * GiB, "commit_headroom": 12 * GiB}
         self.assertEqual(ub.admit([], mem, {"level": "NORMAL"}, 6 * GiB), (True, []))
         ok, why = ub.admit([{"is_batch_build": True}], mem, {"level": "NORMAL"}, 6 * GiB)
         self.assertFalse(ok)
@@ -237,8 +237,184 @@ class PlanTests(EnvCase):
         (home / "other.json").write_text(json.dumps({"project": "P", "target": "win64",
                                                      "profile": {"peak_tree_private_bytes": GiB}}))
         (home / "broken.json").write_text("{")
-        self.assertEqual(ub.history_peak("P", "webgl"), (6 * GiB, "history", 3))
+        self.assertEqual(ub.history_peak("P", "webgl"), (6 * GiB, "history", 3, 7 * GiB))
+        est = ub.estimate("P", "webgl", {"peak_tree_private_mib": 100})
+        self.assertEqual((est["source"], est["peak_bytes"]), ("history", int(7 * GiB * 1.1)))  # history wins
         self.assertIsNone(ub.history_peak("Q", "webgl"))
+
+
+class WorkspaceTests(EnvCase):
+    def write(self, spaces):
+        f = self.root / "home" / "unity_workspaces.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"workspaces": spaces}), encoding="utf-8")
+
+    def editor(self):
+        e = self.root / "Editor" / "Unity.exe"  # no version resource: version check is skipped
+        e.parent.mkdir(exist_ok=True)
+        e.write_bytes(b"MZ stand-in")
+        return e
+
+    def test_workspace_authorizes_and_pins_its_editor(self):
+        web = self.project("Web")
+        os.environ.pop("IPAD_RELAY_UNITY_PROJECTS", None)
+        os.environ["IPAD_RELAY_UNITY_EDITOR"] = str(self.root / "global-editor-not-used.exe")
+        self.write({"web": {"project": str(web), "target": "webgl", "editor": str(self.editor()),
+                            "execute_method": "Game.WebBuild.BuildBatch", "output": "Build/Web",
+                            "output_env": "GAME_WEB_OUTPUT", "job_worker_count": 4,
+                            "evidence": {"peak_tree_private_mib": 7911, "coverage": "partial",
+                                         "note": "C++ stage not observed"}}})
+        spec = ub.plan(workspace="web")
+        self.assertEqual(spec["editor"], str(self.editor()))
+        self.assertEqual(spec["args"][0], str(self.editor()))
+        a = spec["args"]
+        self.assertEqual(a[a.index("-executeMethod") + 1], "Game.WebBuild.BuildBatch")
+        self.assertEqual(a[a.index("-job-worker-count") + 1], "4")
+        self.assertTrue(spec["env"]["GAME_WEB_OUTPUT"].startswith(str(Path("Build/Web-"))))  # a new folder
+        self.assertFalse(spec["output"]["exists"])
+        self.assertEqual(spec["workspace"], "web")
+        same = ub.plan(str(web), "webgl", execute_method="Game.WebBuild.BuildBatch")  # found by folder too
+        self.assertEqual(same["editor"], str(self.editor()))
+        est = ub.estimate(spec["project"], "webgl", spec["evidence"])
+        self.assertEqual(est["source"], "workspace evidence")
+        self.assertEqual(est["peak_bytes"], int(7911 * MiB * 1.15))
+        self.assertIn("C++ stage not observed", est["basis"])
+        with self.assertRaisesRegex(ub.BuildError, "match the workspace"):
+            ub.plan(str(web), "win64", workspace="web")
+        with self.assertRaisesRegex(ub.BuildError, "no workspace"):
+            ub.plan(workspace="nope")
+
+    def test_fixed_output_is_never_overwritten_by_default(self):
+        win = self.project("Win")
+        (win / "Build" / "Windows").mkdir(parents=True)
+        (win / "Build" / "Windows" / "Game.exe").write_bytes(b"old build")
+        self.write({"win": {"project": str(win), "target": "win64", "editor": str(self.editor()),
+                            "execute_method": "Game.DemoBuild.BuildBatch", "output": "Build/Windows"}})
+        spec = ub.plan(workspace="win")
+        self.assertTrue(spec["output"]["exists"])
+        self.assertTrue(spec["output"]["blocked"])
+        self.assertEqual(spec["output"]["chosen_by"], "the build method (fixed)")
+        with self.assertRaisesRegex(ub.BuildError, "fixed folder"):
+            ub.plan(workspace="win", output="Build/Other")
+        orch = ub.Orchestrator(None)
+        job = {"spec": spec}
+        self.assertFalse(orch._prepare_output(job))
+        self.assertEqual(job["state"], "not started")
+        self.assertEqual((win / "Build" / "Windows" / "Game.exe").read_bytes(), b"old build")
+        kept = ub.plan(workspace="win", existing_output="keep_copy")
+        job = {"spec": kept}
+        self.assertTrue(orch._prepare_output(job))
+        self.assertFalse((win / "Build" / "Windows").exists())
+        self.assertEqual((Path(job["output_kept_as"]) / "Game.exe").read_bytes(), b"old build")
+
+    def test_bad_workspace_files(self):
+        p = self.project()
+        for ws, msg in (({"project": str(p), "target": "ios", "execute_method": "A.B"}, "target"),
+                        ({"project": str(p), "target": "webgl"}, "exactly one"),
+                        ({"project": str(p), "target": "webgl", "execute_method": "A.B", "output": "../up"}, "inside"),
+                        ({"project": str(p), "target": "webgl", "execute_method": "A.B", "output": "B",
+                          "output_env": "PATH"}, "system"),
+                        ({"project": str(p), "target": "webgl", "execute_method": "A.B", "token": "x"}, "unknown"),
+                        ({"project": str(p), "target": "webgl", "execute_method": "A.B",
+                          "evidence": {"peak_tree_private_mib": -1}}, "positive")):
+            self.write({"w": ws})
+            with self.assertRaisesRegex(ub.unity_workspaces.WorkspaceError, msg):
+                ub.unity_workspaces.load()
+
+    def test_editor_version_must_match(self):
+        if os.name != "nt":
+            self.skipTest("Windows only")
+        with self.assertRaisesRegex(ub.unity_workspaces.WorkspaceError, "Unity 3."):
+            ub.unity_workspaces.check_editor(sys.executable, "6000.3.23f1")  # python.exe reports 3.x
+        self.assertTrue(ub.unity_workspaces.exe_version(sys.executable).startswith("3."))
+
+
+class AdmissionTests(EnvCase):
+    def test_physical_memory_not_just_commit(self):
+        cfg = ub.machine_profile("16gb")
+        mem = {"physical_available": 5 * GiB, "commit_headroom": 40 * GiB}
+        d = ub.admission([], mem, {"level": "NORMAL"}, 9 * GiB, cfg, paging=10)
+        self.assertFalse(d["ok"])  # plenty of commit, but RAM would run out
+        self.assertEqual(d["projected_available_mib"], -4 * 1024)
+        self.assertTrue(any("physical memory" in r for r in d["reasons"]))
+        ok = ub.admission([], {"physical_available": 12 * GiB, "commit_headroom": 40 * GiB}, {"level": "NORMAL"},
+                          9 * GiB, cfg, paging=10)
+        self.assertTrue(ok["ok"], ok["reasons"])
+        names = [c["check"] for c in ok["checks"]]
+        for n in ("one build at a time", "memory pressure below HIGH", "memory use not rising fast",
+                  "physical memory after the build's expected peak", "commit headroom", "not paging heavily"):
+            self.assertIn(n, names)
+
+    def test_paging_trend_and_open_project_wait(self):
+        cfg = ub.machine_profile("16gb")
+        mem = {"physical_available": 14 * GiB, "commit_headroom": 40 * GiB}
+        self.assertTrue(ub.admission([], mem, {"level": "NORMAL"}, 4 * GiB, cfg, paging=5000)["ok"])  # RAM is ample
+        low = {"physical_available": 2 * GiB, "commit_headroom": 40 * GiB}
+        d = ub.admission([], low, {"level": "NORMAL"}, 0, cfg, paging=5000)
+        self.assertIn("not paging heavily", [c["check"] for c in d["checks"] if not c["ok"]])
+        self.assertEqual(ub.machine_profile("16gb", reserve_mib=100)["reserve_mib"], 512)  # never below 512
+        os.environ["IPAD_RELAY_BUILD_RESERVE_MIB"] = "3000"
+        self.assertEqual(ub.machine_profile("16gb")["commit_reserve_mib"], 3000)
+        self.assertFalse(ub.admission([], mem, {"level": "NORMAL", "trend_points_per_min": 6.0}, 4 * GiB, cfg)["ok"])
+        p = self.project()
+        editor = [{"interactive": True, "project": str(p), "is_batch_build": False}]
+        d = ub.admission(editor, mem, {"level": "NORMAL"}, 4 * GiB, cfg, project=str(p))
+        self.assertFalse(d["ok"])
+        self.assertIn("open in a Unity Editor", d["reasons"][0])
+        std = ub.admission([], mem, {"level": "NORMAL", "trend_points_per_min": 6.0}, 4 * GiB, None, paging=5000)
+        self.assertTrue(std["ok"])  # the standard profile does not use the trend or paging checks
+        with self.assertRaises(ub.BuildError):
+            ub.machine_profile("32gb")
+
+    def test_default_webgl_estimate_is_8_gib(self):
+        self.assertEqual(ub.estimate("Nowhere", "webgl")["peak_bytes"], 8 * GiB)
+        self.assertEqual(ub.estimate("Nowhere", "win64")["source"], "assumed default")
+
+
+class BeePhaseTests(EnvCase):
+    def test_trace_phases_and_memory(self):
+        p = self.project()
+        bee = p / "Library" / "Bee"
+        bee.mkdir(parents=True)
+        t0 = time.time()
+        us = lambda s: int((t0 + s) * 1e6)  # noqa: E731
+        events = ['{ "cat":"", "pid":1, "tid":0, "ts":0, "ph":"M", "name":"process_name", "args": {} }']
+        for i in range(6):  # 6 compiles, 3 at a time
+            events.append('{ "pid":1, "tid":%d, "ts":%d, "dur":%d, "ph":"X", "name": "C_WebGL_wasm" }'
+                          % (i % 3, us(1 + (i // 3) * 2), 2_000_000))
+        events.append('{ "pid":1, "tid":0, "ts":%d, "dur":%d, "ph":"X", "name": "Link_WebGL_wasm" }' % (us(6), 4_000_000))
+        events.append('{ "pid":1, "tid":0, "ts":%d, "dur":%d, "ph":"X", "name": "Link_WebGL_wasm" }' % (us(-500), 1000))
+        (bee / "backend1.traceevents").write_text("\n,".join(events), encoding="utf-8")
+        ph = ub.bee_phases(p, t0, t0 + 100)
+        cpp, link = ph["C++ compilation (clang)"], ph["WebAssembly link + wasm-opt"]
+        self.assertEqual((cpp["actions"], cpp["max_parallel"], cpp["wall_s"]), (6, 3, 4.0))
+        self.assertEqual((link["actions"], link["wall_s"]), (1, 4.0))  # the old event is ignored
+        samples = [{"t": t0 + s, "tree_private": (s + 1) * GiB, "available": (10 - s) * GiB,
+                    "by_role": {"clang": {"count": 3 if s < 5 else 0}}, "pages_input_per_s": 10 * s}
+                   for s in range(11)]
+        ub.phase_memory(ph, samples)
+        self.assertEqual(cpp["peak_tree_private_mib"], 6 * 1024)
+        self.assertEqual(link["min_available_mib"], 0)
+        self.assertEqual(cpp["max_processes_by_role"]["clang"], 3)
+
+    def test_thread_recommendation(self):
+        prof = {"largest_process_mib_by_role": {"clang": 900, "editor": 3400}, "max_concurrent_by_role": {"clang": 20}}
+        rec = ub.recommend_threads(prof, 16 * GiB)
+        self.assertEqual(rec["bee_build_threads"], int((16384 - 3400 - 2048 - 1024) // 900))
+        self.assertIsNone(ub.recommend_threads({}, 16 * GiB))
+        tips = json.dumps(ub.recommend([], prof, {"physical_total": 16 * GiB, "commit_headroom": 20 * GiB,
+                                                  "load_percent": 50}, None))
+        self.assertIn("bee_build_threads=11", tips)
+
+    def test_gate_holds_heavy_tasks_during_compiler_stages(self):
+        import pressure
+        normal = {"level": "NORMAL"}
+        self.assertIsNone(pressure.dispatch_gate(normal, 4)["max_peak_mib"])
+        held = pressure.dispatch_gate(normal, 4, None, {"stage": "C++ compilation", "pause_heavy_local_tasks": True})
+        self.assertEqual((held["local_workers"], held["include_optional"]), (1, False))
+        self.assertEqual(held["held_for_build_stage"], "C++ compilation")
+        free = pressure.dispatch_gate(normal, 4, None, {"stage": "C++ compilation", "pause_heavy_local_tasks": False})
+        self.assertEqual(free["local_workers"], 4)
 
 
 @unittest.skipUnless(os.name == "nt", "Windows only")
@@ -261,7 +437,7 @@ class OrchestratorTests(EnvCase):
             @staticmethod
             def memory_status():
                 m = winmon.memory_status()
-                m.update(physical_available=8 * GiB, commit_headroom=30 * GiB, load_percent=50.0)
+                m.update(physical_available=16 * GiB, commit_headroom=30 * GiB, load_percent=50.0)
                 return m
         return Stub
 

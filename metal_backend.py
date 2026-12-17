@@ -6,8 +6,10 @@ Metal source. Precision is float32 and stated in every result; a float64 request
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 
+import relay_config
 import transfer
 
 MODULE = Path(__file__).resolve().parent / "metal" / "ipad_metal.py"
@@ -45,7 +47,7 @@ def _num(params, key, lo, hi, default):
 
 
 def validate(kernel, params=None, precision="float32", validate_mode="sample", sample_rows=16, save=None,
-             fmt="npy", repeat=1, max_mib=768):
+             fmt="npy", repeat=1, max_mib=768, region=None):
     """Return a clean request dict or raise MetalRequestError. Nothing is converted silently."""
     if precision != "float32":
         raise MetalRequestError("The iPad GPU has no float64; Metal kernels run in float32 only. float64 work "
@@ -114,7 +116,74 @@ def validate(kernel, params=None, precision="float32", validate_mode="sample", s
            "max_mib": max(16, min(float(max_mib), 4096)), "format": fmt}
     if save:
         req["save"] = transfer.check_remote_name(save)
+    if region is not None:
+        if kernel not in ("fbm", "distance_field", "blur", "mandelbrot"):
+            raise MetalRequestError("region applies to image kernels (fbm, distance_field, blur, mandelbrot)")
+        if not save:
+            raise MetalRequestError("region selects what is saved and transferred; give save_as or a Unity asset")
+        try:
+            x0, y0, x1, y1 = (int(v) for v in region)
+        except (TypeError, ValueError):
+            raise MetalRequestError("region must be [x0, y0, x1, y1] in pixels") from None
+        if not (0 <= x0 < x1 <= clean["width"] and 0 <= y0 < y1 <= clean["height"]):
+            raise MetalRequestError(f"region must lie within the {clean['width']}x{clean['height']} result "
+                                    "with x0 < x1 and y0 < y1")
+        req["region"] = [x0, y0, x1, y1]
     return req
+
+
+def cache_key(req):
+    """Key for a finished, validated result kept on the PC: kernel, parameters, format, region and
+    the exact kernel module. None when the result depends on an uploaded input file."""
+    if "input" in req["params"]:
+        return None
+    _, sha, _ = module()
+    key = {"kernel": req["kernel"], "params": req["params"], "format": req["format"],
+           "region": req.get("region"), "module": sha}
+    return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()[:32]
+
+
+class ResultCache:
+    """Validated GPU results already brought to the PC, so an identical request needs neither the
+    GPU nor a transfer. Each entry is checked against its SHA-256 when read. Oldest entries go
+    first once the cache exceeds IPAD_RELAY_METAL_CACHE_MB (default 256)."""
+
+    def __init__(self, root=None, max_bytes=None):
+        self.root = Path(root) if root else relay_config.home() / "metal-cache"
+        self.max_bytes = max_bytes if max_bytes is not None else int(
+            relay_config.number("IPAD_RELAY_METAL_CACHE_MB", 256, 0, 65536) * 2**20)
+
+    def get(self, key):
+        data_f, meta_f = self.root / f"{key}.bin", self.root / f"{key}.json"
+        try:
+            meta = json.loads(meta_f.read_text(encoding="utf-8"))
+            data = data_f.read_bytes()
+        except (OSError, ValueError):
+            return None
+        if hashlib.sha256(data).hexdigest() != meta.get("sha256"):
+            for f in (data_f, meta_f):
+                f.unlink(missing_ok=True)
+            return None
+        os.utime(data_f)
+        return data, meta
+
+    def put(self, key, data, meta):
+        if self.max_bytes <= 0 or len(data) > self.max_bytes:
+            return False
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.root / f"{key}.bin.tmp"
+        tmp.write_bytes(data)
+        os.replace(tmp, self.root / f"{key}.bin")
+        (self.root / f"{key}.json").write_text(json.dumps(dict(meta, sha256=hashlib.sha256(data).hexdigest())),
+                                              encoding="utf-8")
+        files = sorted(self.root.glob("*.bin"), key=lambda f: f.stat().st_mtime)
+        total = sum(f.stat().st_size for f in files)
+        while total > self.max_bytes and files:
+            f = files.pop(0)
+            total -= f.stat().st_size
+            f.unlink(missing_ok=True)
+            f.with_suffix(".json").unlink(missing_ok=True)
+        return True
 
 
 def task_code(module_name, action, req=None):

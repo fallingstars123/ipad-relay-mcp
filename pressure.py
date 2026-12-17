@@ -222,14 +222,19 @@ def admission(state, sample, task_peak_mib=None, optional=False, cfg=None):
     return {"decision": "run", "reasons": reasons}
 
 
-def dispatch_gate(state, configured, cfg=None):
+def dispatch_gate(state, configured, cfg=None, build_stage=None):
     """Limits for the queue's local workers under the current level:
       NORMAL / MODERATE  all configured workers
       HIGH               half the workers (at least one); optional tasks wait
       CRITICAL           one worker; optional tasks and tasks declared above heavy_task_mib wait.
-    Tasks submitted without a peak estimate are treated as light."""
+    Tasks submitted without a peak estimate are treated as light. `build_stage` (from the Unity
+    orchestrator, 16 GB profile) applies the CRITICAL limits while a build is in a memory-heavy
+    stage, so this server's own heavy work does not overlap the compiler's peak."""
     cfg = cfg or DEFAULTS
     level = (state or {}).get("level") or "NORMAL"
+    if build_stage and build_stage.get("pause_heavy_local_tasks"):
+        return {"local_workers": 1, "max_peak_mib": cfg["heavy_task_mib"], "include_optional": False,
+                "level": level, "held_for_build_stage": build_stage["stage"]}
     if level in ("NORMAL", "MODERATE"):
         return {"local_workers": configured, "max_peak_mib": None, "include_optional": True, "level": level}
     if level == "HIGH":

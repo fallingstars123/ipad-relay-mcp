@@ -46,6 +46,16 @@ no tokens). Raise detail with `IPAD_RELAY_LOG_LEVEL=DEBUG`, or turn the file off
 | `ipad_metal_compute` refuses float64 | The iPad GPU has no float64 | Run float64 work on a CPU (`compute_local` / `compute_remote`). |
 | An asset was not written | It exists with different content | Pass `overwrite=True` (the `.meta` and GUID are kept). |
 
+## Build workspaces and transfers (2.2)
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `unity_workspaces` lists problems | The local workspace file has a wrong path, editor version or output | Fix `%LOCALAPPDATA%\aShellRelay\unity_workspaces.json`; each problem names the field. |
+| A plan says the output is blocked | The build method writes to a fixed folder that already has files | Pass `existing_output="keep_copy"` (old files are moved aside) or `"replace"`; or let the method take its folder from a variable (`output_env`). |
+| A build waits on `physical memory after the build's expected peak` | Available memory minus the estimate is below the reserve | Close work you do not need yourself, or lower `reserve_mib` knowingly. Commit headroom alone is not enough. |
+| A build waits on `not paging heavily` | The PC reads many pages from disk while little memory is available | Wait; paging is checked only while under 3 GiB is available. |
+| Every third iPad Python call fails with no output (`iPad step failed:` and nothing after it) | One of a-Shell's interpreter slots is broken. It can follow a `Fatal Python error: _PyImport_Init` in a-Shell, seen after very large answers | Restart a-Shell on the iPad. Reads and chunk stores are retried once; other steps report the failure and are never retried. |
+
 ## Reverting
 
 - Certificates: `.\generate.ps1 -Rollback` restores the previous client certificate and key.

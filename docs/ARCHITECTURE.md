@@ -41,6 +41,7 @@
 | `winmon.py`（2.1） | Windows 内存、提交量、CPU、进程树（私有字节、工作集、命令行），以及 GPU、磁盘、换页和压缩存储的 PDH 计数器。 | 标准库（ctypes） |
 | `pressure.py`（2.1） | 带迟滞和趋势的压力等级、放行判断、队列的派发闸门、后台采样器。 | 标准库 |
 | `unity_build.py`（2.1） | Unity 进程分类、阶段推断、日志分析、按阶段的内存剖析、建议，以及串行化的构建编排。 | 标准库 |
+| `unity_workspaces.py`（2.2） | 本地构建工作区：校验，并从可执行文件的版本资源检查 Editor 版本。 | 标准库（ctypes） |
 | `unity_assets.py`（2.1） | 把结果安全写入 Unity 项目的 `Assets/`（未经允许不覆盖、不动 `.meta`、原子写入）。 | 标准库 |
 | `metal_backend.py` + `metal/ipad_metal.py`（2.1） | 电脑端：请求校验，按 SHA-256 上传模块。iPad 端：通过 ctypes 调用预定义 Metal 内核，附带 NumPy float32 参考实现。 | 标准库；iPad 上需要 NumPy |
 | `ipad_mcp.py` | MCP 服务器。 | `mcp`、`pydantic`、`pywin32`（经 `ipad_access.py`） |

@@ -6,7 +6,7 @@
 
 Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay). Send a script directly or use the local stdio Model Context Protocol (MCP) server with Codex or another MCP client.
 
-**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. **Version 2.1** adds Windows memory monitoring, memory pressure levels, Unity build analysis and orchestration, and a validated iPad Metal GPU backend ([details](docs/UNITY_MEMORY.en.md)). It has 30 tools:
+**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. **Version 2.1** adds Windows memory monitoring, memory pressure levels, Unity build analysis and orchestration, and a validated iPad Metal GPU backend ([details](docs/UNITY_MEMORY.en.md)). **Version 2.2** adds local build workspaces with their own editors, physical-memory admission, an optional 16 GB build profile, a verified study of WebGL link memory, and faster iPad GPU transfers ([details](docs/UNITY_16GB.en.md)). It has 31 tools:
 
 | Group | Tools |
 |---|---|
@@ -16,7 +16,7 @@ Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com
 | Files | `ipad_upload`, `ipad_download`, `ipad_cleanup` (off until `IPAD_RELAY_ALLOWED_DIRS` is set) |
 | Compute | `compute_local`, `compute_remote`, `compute_recommend`, `compute_auto`, `compute_hybrid`, `compute_benchmark` |
 | PC memory (2.1) | `system_memory_status` (memory, commit and the pressure level), `system_resource_report` |
-| Unity builds (2.1) | `unity_build_status`, `unity_build_memory_profile`, `unity_build_analyze`, `unity_build_recommend`, `unity_build_queue` (plans by default; runs only with `start=True`) |
+| Unity builds (2.1) | `unity_build_status`, `unity_build_memory_profile`, `unity_build_analyze`, `unity_build_recommend`, `unity_build_queue` (plans by default; runs only with `start=True`), `unity_workspaces` (2.2, read-only) |
 | iPad GPU (2.1) | `ipad_gpu_capabilities`, `ipad_metal_compute`, `ipad_metal_benchmark` (predefined float32 kernels, each checked against NumPy) |
 | Experimental | `ipad_codex_task` (off by default; blocked on iPadOS, see [Research](docs/RESEARCH.en.md)) |
 
@@ -30,9 +30,9 @@ Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com
   - the decision uses live PC memory and CPU, tested iPad capabilities and timing history
   - protected work (training, rendering, interactive or engine work) always stays on the PC
 - PC memory pressure (NORMAL, MODERATE, HIGH, CRITICAL, with hysteresis) steers scheduling and the queue: under HIGH and CRITICAL fewer local tasks start and memory-heavy ones wait. Nothing changes Windows or Unity settings, and no process is ever stopped.
-- Unity builds: a measured WebGL build peaked at 7.9 GiB private memory in wasm-opt and left 1 GiB available. `unity_build_queue` runs requested builds one at a time, only when memory allows, and profiles each stage.
+- Unity builds: a measured WebGL build peaked at 7.9 GiB private memory in wasm-opt and left 1 GiB available. `unity_build_queue` runs requested builds one at a time, only when physical memory, commit and paging allow, never overwrites earlier output, and profiles each stage.
 
-Documentation: [Memory, Unity and iPad GPU (2.1)](docs/UNITY_MEMORY.en.md) · [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
+Documentation: [Memory, Unity and iPad GPU (2.1)](docs/UNITY_MEMORY.en.md) · [Unity WebGL on 16 GB (2.2)](docs/UNITY_16GB.en.md) · [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
 [Benchmarks](docs/BENCHMARKS.en.md) · [Research: iPad GPU and Codex](docs/RESEARCH.en.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.en.md) · [Changelog](CHANGELOG.en.md)
 

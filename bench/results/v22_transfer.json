@@ -1,0 +1,101 @@
+{
+ "date": "2026-12-16",
+ "heightmap": "2049x2049 fbm, 8 octaves, RAW16 (8,396,802 bytes)",
+ "download_only": {
+  "old_256KiB_zlib": {
+   "seconds": 7.862,
+   "calls": 34,
+   "wire_bytes": 10689776,
+   "codecs": {
+    "zlib": 33
+   },
+   "sha256_ok": true
+  },
+  "new_default": {
+   "seconds": 2.44,
+   "calls": 4,
+   "wire_bytes": 11195736,
+   "codecs": {
+    "none": 3
+   },
+   "sha256_ok": true
+  }
+ },
+ "requests": {
+  "create": {
+   "tool_wall_s": 3.256,
+   "ran_on": "ipad-gpu",
+   "cache": "miss",
+   "gpu_kernel_s": 0.009632,
+   "ipad_total_s": 0.1313,
+   "transfer": {
+    "bytes": 8396802,
+    "fetched_bytes": 8396802,
+    "reused_bytes": 0,
+    "wire_bytes": 11195736,
+    "calls": 4,
+    "codecs": {
+     "none": 3
+    },
+    "seconds": 2.697
+   },
+   "asset_action": "created",
+   "bytes": 8396802
+  },
+  "identical_again": {
+   "tool_wall_s": 0.028,
+   "ran_on": "pc-cache",
+   "cache": "hit",
+   "gpu_kernel_s": null,
+   "ipad_total_s": null,
+   "transfer": null,
+   "asset_action": "unchanged",
+   "bytes": 8396802
+  },
+  "changed_seed_replace": {
+   "tool_wall_s": 2.586,
+   "ran_on": "ipad-gpu",
+   "cache": "miss",
+   "gpu_kernel_s": 0.010911,
+   "ipad_total_s": 0.1366,
+   "transfer": {
+    "bytes": 8396802,
+    "fetched_bytes": 8396802,
+    "reused_bytes": 0,
+    "wire_bytes": 11195736,
+    "calls": 4,
+    "codecs": {
+     "none": 3
+    },
+    "seconds": 2.035
+   },
+   "asset_action": "replaced",
+   "bytes": 8396802
+  },
+  "region_tile_1025": {
+   "tool_wall_s": 1.342,
+   "ran_on": "ipad-gpu",
+   "cache": "miss",
+   "gpu_kernel_s": 0.010668,
+   "ipad_total_s": 0.0914,
+   "transfer": {
+    "bytes": 2101250,
+    "fetched_bytes": 2101250,
+    "reused_bytes": 0,
+    "wire_bytes": 2801668,
+    "calls": 2,
+    "codecs": {
+     "none": 1
+    },
+    "seconds": 0.889
+   },
+   "asset_action": "created",
+   "bytes": 2101250
+  }
+ },
+ "broken_interpreter_slot_seen": true,
+ "notes": [
+  "tool_wall_s is what the MCP client waited for the whole request (GPU run, validation, transfer, placing the file).",
+  "The earlier version (256 KiB chunks, no cache) measured 8.45 s to create and 8.16 s to replace this asset on the same iPad on 2026-12-16."
+ ]
+}

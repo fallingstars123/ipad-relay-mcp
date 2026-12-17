@@ -23,7 +23,7 @@ TOOLS = {"ipad_pwd", "ipad_python", "ipad_result", "ipad_status", "ipad_capabili
          "compute_benchmark", "compute_recommend", "ipad_codex_task",
          "system_memory_status", "system_resource_report", "unity_build_status", "unity_build_analyze",
          "unity_build_recommend", "unity_build_queue", "unity_build_memory_profile", "ipad_gpu_capabilities",
-         "ipad_metal_compute", "ipad_metal_benchmark"}
+         "ipad_metal_compute", "ipad_metal_benchmark", "unity_workspaces"}
 PASS = ("IPAD_IP", "LOCALAPPDATA", "IPAD_RELAY_HOME", "IPAD_RELAY_LOCAL_PYTHON", "SYSTEMROOT", "PATH")
 
 
@@ -91,6 +91,8 @@ async def v21_check(client):
     plan = await client.call_tool("unity_build_queue", {"project": str(Path.cwd()), "target": "webgl",
                                                         "execute_method": "B.Run"})
     assert plan.isError  # no authorized Unity project in this check: refused, nothing started
+    spaces = await call(client, "unity_workspaces", {})  # read-only check of the local workspaces file
+    assert "file" in spaces
     caps = await call(client, "ipad_gpu_capabilities", {})
     assert caps["metal"] and caps["float64"] is False
     for kernel, params in (("fbm", {"width": 256, "height": 256}),

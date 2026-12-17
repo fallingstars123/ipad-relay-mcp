@@ -151,3 +151,17 @@ python bench\report.py
 | matmul 1024³ | 34 ms | 0.49 s | | | |
 
 Returning a 16.8 MB float32 array took 13.2 s, which outweighs the compute. Return 16-bit data, tiles or statistics.
+
+### iPad GPU transfers end to end (2.2)
+
+2026-12-16, through the MCP server into a stand-in Unity project, 2049×2049 RAW16 heightmap (8,396,802 bytes). Raw: [v22_transfer.json](../bench/results/v22_transfer.json); script: `bench/transfer_e2e.py`. Times are what the MCP client waited for the whole request.
+
+| Request | 2.1 | 2.2 |
+|---|---:|---:|
+| Download only | 7.86 s (34 calls) | 2.44 s (4 calls) |
+| Create the asset | 8.45 s | 3.26 s |
+| Replace with a new seed | 8.16 s | 2.59 s |
+| Identical request again | — | 0.03 s (PC cache) |
+| 1025×1025 tile | — | 1.34 s |
+
+The GPU kernel took 10 ms of each request. One a-Shell interpreter slot was broken during these runs, so retried reads are included.

@@ -628,8 +628,16 @@ def run(req):
         if not check["ok"]:
             out["error"] = "GPU result failed validation against the NumPy float32 reference"
         elif req.get("save"):
-            out["saved"] = _save(result, os.path.basename(req["save"]), req.get("format", "npy"),
-                                 p.get("range_min"), p.get("range_max"))
+            data, lo, hi = result, p.get("range_min"), p.get("range_max")
+            reg = req.get("region")
+            if reg:  # only this part is saved and transferred; 16/8-bit scaling uses the whole result's range
+                if req.get("format") in ("raw16", "png16", "png8"):
+                    lo = float(result.min()) if lo is None else lo
+                    hi = float(result.max()) if hi is None else hi
+                data = result[reg[1]:reg[3], reg[0]:reg[2]]
+            out["saved"] = _save(data, os.path.basename(req["save"]), req.get("format", "npy"), lo, hi)
+            if reg:
+                out["saved"]["region"] = reg
     finally:
         m.release(*bufs)
     out["total_s"] = round(time.perf_counter() - t0, 4)

@@ -11,7 +11,7 @@ import functools
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import ssl
 import statistics
@@ -36,11 +36,12 @@ import scheduler
 import transfer
 import unity_assets
 import unity_build
+import unity_workspaces as unity_workspaces_mod
 from ipad_commands import OUTPUT_LIMIT, check_task_id, new_task_id, outcome_of, python_command, result_command
 from task_store import TaskStore
 
 TIMEOUT = executor.DEFAULT_TIMEOUT
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 server = FastMCP("iPad Relay")
 
 
@@ -85,6 +86,7 @@ class Runtime:
         self._pressure = None
         self._orchestrator = None
         self.metal = metal_backend.Backend()
+        self.metal_cache = metal_backend.ResultCache()
 
     @property
     def winmon(self):
@@ -139,8 +141,9 @@ class Runtime:
         if self._dispatcher is None:
             transport = self.transport if os.environ.get("IPAD_IP") else None
             workers = int(relay_config.number("IPAD_RELAY_LOCAL_WORKERS", 1, 1, 8))
-            gate = (lambda: pressure.dispatch_gate(self.pressure_state(), workers, self.pressure.cfg)) \
-                if os.name == "nt" else None
+            gate = (lambda: pressure.dispatch_gate(
+                self.pressure_state(), workers, self.pressure.cfg,
+                self._orchestrator.heavy_stage() if self._orchestrator else None)) if os.name == "nt" else None
             self._dispatcher = jobs.Dispatcher(self.store, transport, local_workers=workers, gate=gate)
             self._dispatcher.start()
         return self._dispatcher
@@ -792,6 +795,11 @@ def _log_allowed(path):
     if local:
         roots.append(Path(local) / "Unity" / "Editor")
     roots += [Path(d).resolve() for d in os.environ.get("IPAD_RELAY_ALLOWED_DIRS", "").split(os.pathsep) if d]
+    try:  # the exact reference logs a local workspace lists
+        roots += [Path(l).resolve() for ws in unity_workspaces_mod.load().values()
+                  for l in ws.get("reference_logs") or []]
+    except unity_workspaces_mod.WorkspaceError:
+        pass
     if not any(p == r or r in p.parents for r in roots):
         raise RuntimeError("log path must be inside a Unity project in IPAD_RELAY_UNITY_PROJECTS, the Unity Editor "
                            "log folder, the server's unity-builds folder or IPAD_RELAY_ALLOWED_DIRS")
@@ -858,42 +866,151 @@ def unity_build_recommend(profile_id: Optional[str] = None) -> dict[str, Any]:
             "pressure": state.get("level")}
 
 
+def _expected_behavior(spec, decision, cfg, est):
+    out = []
+    if not decision["ok"]:
+        out.append("The build would wait (checking every 10 s) until every admission check passes, and give up "
+                   "after max_wait_minutes without starting. Nothing is closed or killed.")
+    else:
+        out.append("The build would start now.")
+    o = spec.get("output") or {}
+    if o.get("blocked"):
+        out.append("It would not start: the output folder has files and existing_output is 'refuse'.")
+    elif o.get("exists") and o.get("policy") == "keep_copy":
+        out.append("The existing output would be moved to a .prev-<time> folder just before the build.")
+    out.append("Builds from this server run one at a time (system-wide lock); another Unity batch build or this "
+               "project open in an Editor also makes it wait.")
+    if cfg.get("cooldown_s"):
+        out.append(f"After a previous orchestrated build it first waits {cfg['cooldown_s']} s.")
+    if cfg.get("pause_heavy_local_tasks"):
+        out.append("While it compiles C++, links or runs wasm-opt, this server's heavy local tasks wait.")
+    out.append("It is profiled every second (process tree, available memory, commit, paging every 5 s) and the "
+               "Bee trace gives exact phase times; the profile becomes the next estimate.")
+    out.append(f"Expected peak {est['peak_bytes'] / 2**20:.0f} MiB ({est['basis']}).")
+    return out
+
+
 @tool
-def unity_build_queue(project: str, target: Literal["webgl", "win64"], execute_method: Optional[str] = None,
-                      build_profile: Optional[str] = None, output: Optional[str] = None,
-                      job_worker_count: Optional[int] = None, nographics: bool = False,
-                      emcc_cores_experimental: Optional[int] = None, start: bool = False,
-                      max_wait_minutes: float = 60) -> dict[str, Any]:
-    """Plan (default) or queue a Unity batch build that runs only when memory allows. Builds
-    from this server run one at a time (a system-wide lock), wait while another Unity batch
-    build runs, while pressure is HIGH or CRITICAL, or while commit headroom is below the
-    estimated peak (history of earlier profiled builds, else an assumption). Nothing is killed;
-    if memory never allows within max_wait_minutes, the build is not started.
-    Only projects in IPAD_RELAY_UNITY_PROJECTS. The build uses documented flags (-batchmode
-    -quit -projectPath -buildTarget -logFile and -executeMethod, or -activeBuildProfile with
-    -build). Library/ and Bee caches are left in place. start=True is needed to run it; a full
-    build is expensive, so ask the user first. The build is profiled per stage and saved."""
+def unity_build_queue(project: Optional[str] = None, target: Optional[Literal["webgl", "win64"]] = None,
+                      execute_method: Optional[str] = None, build_profile: Optional[str] = None,
+                      output: Optional[str] = None, job_worker_count: Optional[int] = None,
+                      nographics: bool = False, emcc_cores_experimental: Optional[int] = None,
+                      start: bool = False, max_wait_minutes: float = 60, workspace: Optional[str] = None,
+                      existing_output: Literal["refuse", "keep_copy", "replace"] = "refuse",
+                      machine_profile: Optional[Literal["standard", "16gb"]] = None,
+                      bee_build_threads_experimental: Optional[int] = None,
+                      binaryen_cores_experimental: Optional[int] = None,
+                      reserve_mib: Optional[int] = None) -> dict[str, Any]:
+    """Plan (default) or queue a Unity batch build that runs only when memory allows.
+    workspace names an entry of the local workspaces file (see unity_workspaces): its project,
+    own Unity Editor, target, build method, output folder and measured memory evidence are used.
+    Builds from this server run one at a time (a system-wide lock) and wait while another Unity
+    batch build runs, while the project is open in an Editor, while pressure is HIGH or
+    CRITICAL, while available physical memory minus the expected peak would fall below the
+    reserve, or while commit headroom is short. machine_profile='16gb' (optional) adds a 2 GiB
+    reserve, waits while memory use rises fast or Windows pages heavily, spaces builds 60 s
+    apart, uses -job-worker-count 4 and BEE_BUILD_THREADS=8 (experimental), and holds this
+    server's heavy local tasks during compiler stages. Existing build output is never
+    overwritten unless existing_output='replace' ('keep_copy' moves it aside first). reserve_mib
+    sets the physical memory (and commit) that must remain free at the expected peak. Nothing is
+    killed. Library/ and Bee caches are kept. start=True runs it; ask the user first."""
     _need_windows()
+    cfg = unity_build.machine_profile(machine_profile, reserve_mib)
+    jwc = job_worker_count if job_worker_count is not None else cfg.get("job_worker_count")
+    threads = bee_build_threads_experimental if bee_build_threads_experimental is not None \
+        else cfg.get("bee_build_threads") if target != "win64" or workspace else None
     spec = unity_build.plan(project, target, execute_method=execute_method, build_profile=build_profile,
-                            output=output, job_worker_count=job_worker_count, nographics=nographics,
-                            emcc_cores=emcc_cores_experimental)
-    est = unity_build.history_peak(spec["project"], target)
-    view = {"command": [a if i == 0 else a for i, a in enumerate(spec["args"])], "notes": spec["notes"],
-            "env": spec["env"], "env_note": spec["env_note"], "unity_version": spec["unity_version"],
-            "estimated_peak_mib": _mib(est[0]) if est else _mib(unity_build.DEFAULT_PEAK[target]),
-            "estimate_source": f"median of {est[2]} profiled builds" if est else "assumed until a build is profiled"}
+                            output=output, job_worker_count=jwc, nographics=nographics,
+                            emcc_cores=emcc_cores_experimental, workspace=workspace, existing_output=existing_output,
+                            bee_build_threads=threads, binaryen_cores=binaryen_cores_experimental)
+    est = unity_build.estimate(spec["project"], spec["target"], spec.get("evidence"))
     mem = rt.winmon.memory_status()
-    ok, reasons = unity_build.admit(unity_build.scan(rt.winmon), mem, rt.pressure.update(mem),
-                                    est[0] if est else unity_build.DEFAULT_PEAK[target])
-    view["would_start_now"] = ok
-    view["waiting_reasons"] = reasons
+    state = rt.pressure.update(mem)
+    paging = unity_build.paging_rate(rt.winmon)
+    builds = unity_build.scan(rt.winmon)
+    decision = unity_build.admission(builds, mem, state, est["peak_bytes"], cfg, paging, spec["project"])
+    view = {"workspace": spec.get("workspace"), "editor": spec["editor"], "project": spec["project"],
+            "target": spec["target"], "unity_version": spec["unity_version"], "command": spec["args"],
+            "env": spec["env"], "env_note": spec["env_note"], "notes": spec["notes"], "output": spec["output"],
+            "log_file": spec["log_file"], "machine_profile": {"name": cfg["name"], "about": cfg["about"]},
+            "estimate": {"peak_mib": _mib(est["peak_bytes"]), "source": est["source"], "basis": est["basis"]},
+            "resources_now": {"physical_total_mib": _mib(mem["physical_total"]),
+                              "physical_available_mib": _mib(mem["physical_available"]),
+                              "load_percent": mem["load_percent"], "commit_percent": mem["commit_percent"],
+                              "commit_headroom_mib": _mib(mem["commit_headroom"]),
+                              "pages_input_per_s": None if paging is None else round(paging),
+                              "pressure": state.get("level"),
+                              "trend_points_per_min": state.get("trend_points_per_min"),
+                              "unity_processes": len(builds)},
+            "admission": decision, "would_start_now": decision["ok"] and not (spec["output"] or {}).get("blocked"),
+            "waiting_reasons": decision["reasons"]}
+    view["expected_behavior"] = _expected_behavior(spec, decision, cfg, est)
     if not start:
         view["started"] = False
         view["next"] = "Call again with start=True (after the user agrees) to queue it."
         return view
-    job = rt.orchestrator.submit(spec, max_wait_s=max(60, min(float(max_wait_minutes), 1440) * 60))
+    if (spec["output"] or {}).get("blocked"):
+        raise RuntimeError("the output folder already has files; choose existing_output='keep_copy' or 'replace' "
+                           "(with the user's agreement), or another output")
+    job = rt.orchestrator.submit(spec, max_wait_s=max(60, min(float(max_wait_minutes), 1440) * 60), profile=cfg)
     view.update(started=True, build_id=job["id"], state=job["state"])
     return view
+
+
+def _method_found(project, method):
+    """Is there a C# file under Assets/ declaring the build method's class and method?"""
+    cls, name = method.split(".")[-2:]
+    root = Path(project) / "Assets"
+    for f in list(root.rglob(f"{cls}.cs"))[:20] if root.exists() else ():
+        try:
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if re.search(rf"\bclass\s+{re.escape(cls)}\b", text) and re.search(rf"\bstatic\s+\w+\s+{re.escape(name)}\s*\(",
+                                                                          text):
+            return str(PurePosixPath(*f.relative_to(Path(project)).parts))
+    return None
+
+
+@tool
+def unity_workspaces() -> dict[str, Any]:
+    """The local Unity build workspaces (unity_workspaces.json in the server's state folder, or
+    IPAD_RELAY_UNITY_WORKSPACES) with a read-only check of each: the project is a Unity project,
+    its own editor exists and has the project's version, the build method is declared under
+    Assets/, the output folder and whether it already has files, the reference logs, and the
+    memory estimate the queue would use. Nothing is built or changed."""
+    try:
+        spaces = unity_workspaces_mod.load()
+    except unity_workspaces_mod.WorkspaceError as exc:
+        return {"file": str(unity_workspaces_mod.config_path()), "error": str(exc)}
+    out = {"file": str(unity_workspaces_mod.config_path()), "workspaces": {}}
+    for name, ws in spaces.items():
+        row = {"project": ws["project"], "target": ws["target"], "problems": []}
+        try:
+            version = unity_build.project_version(ws["project"])
+            row["unity_version"] = version
+            exe = unity_build.editor_path(version, ws)
+            row["editor"] = str(exe)
+            row["editor_version"] = unity_workspaces_mod.exe_version(exe)
+        except unity_build.BuildError as exc:
+            row["problems"].append(str(exc))
+        if ws.get("execute_method"):
+            row["execute_method"] = ws["execute_method"]
+            found = _method_found(ws["project"], ws["execute_method"])
+            row["method_declared_in"] = found
+            if not found:
+                row["problems"].append("the build method was not found under Assets/")
+        if ws.get("output"):
+            folder = Path(ws["project"]) / ws["output"]
+            row["output"] = {"folder": str(folder), "has_files": unity_build.has_files(folder),
+                             "env": ws.get("output_env"),
+                             "new_folder_per_build": bool(ws.get("output_env"))}
+        logs = ws.get("reference_logs") or []
+        row["reference_logs"] = [{"path": l, "exists": Path(l).is_file()} for l in logs]
+        est = unity_build.estimate(ws["project"], ws["target"], ws.get("evidence"))
+        row["estimate"] = {"peak_mib": _mib(est["peak_bytes"]), "source": est["source"], "basis": est["basis"]}
+        out["workspaces"][name] = row
+    return out
 
 
 @tool
@@ -946,6 +1063,18 @@ def _metal_call(action, req=None, timeout=TIMEOUT):
     return outcome, result, uploaded
 
 
+def _failure_text(outcome):
+    """Why an iPad run failed, in words, also when the iPad printed nothing."""
+    text = _brief(outcome).get("stderr") or outcome.get("error")
+    if text:
+        return text
+    if outcome.get("outcome") == "failed" and not (outcome.get("stdout") or "").strip():
+        return (f"the iPad's Python exited with status {outcome.get('status')} and printed nothing. If this "
+                "happens every few calls, one of a-Shell's interpreter slots is broken: restart a-Shell on "
+                "the iPad (see Troubleshooting). The run was not repeated.")
+    return None
+
+
 @tool
 def ipad_gpu_capabilities() -> dict[str, Any]:
     """The iPad's Metal GPU: device name, maximum buffer size, recommended working set,
@@ -954,8 +1083,7 @@ def ipad_gpu_capabilities() -> dict[str, Any]:
     CUDA, and does not replace Unity's WebGL compiler."""
     outcome, result, uploaded = _metal_call("capabilities", timeout=60)
     if result is None:
-        return {"metal": False, "outcome": outcome["outcome"], "error": _brief(outcome).get("stderr")
-                or outcome.get("error")}
+        return {"metal": False, "outcome": outcome["outcome"], "error": _failure_text(outcome)}
     result["module_uploaded_now"] = uploaded
     return result
 
@@ -976,13 +1104,26 @@ def _local_reference(req):
     return out
 
 
+def _place_asset(project, asset_path, sha, overwrite, write):
+    decision = unity_assets.precheck(project, asset_path, sha, overwrite)
+    if decision == "unchanged":
+        return {"asset": asset_path, "action": "unchanged", "sha256": sha,
+                "note": "identical content already in place; nothing transferred or reimported"}
+    if decision == "refuse":
+        return {"asset": asset_path, "action": "refused",
+                "note": "the asset exists with different content; pass overwrite=True to replace it (its .meta and "
+                        "GUID are kept). Nothing was transferred."}
+    return unity_assets.place(project, asset_path, write, expected_sha=sha, overwrite=overwrite)
+
+
 @tool
 def ipad_metal_compute(kernel: Literal["fbm", "distance_field", "blur", "matmul", "mandelbrot", "particles"],
                        params: dict[str, Any], precision: Literal["float32", "float64"] = "float32",
                        validate: Literal["sample", "full"] = "sample", save_as: Optional[str] = None,
                        format: Literal["npy", "r32", "raw16", "png16", "png8"] = "npy",
                        unity_project: Optional[str] = None, unity_asset_path: Optional[str] = None,
-                       overwrite: bool = False, cpu_fallback: bool = False) -> dict[str, Any]:
+                       overwrite: bool = False, cpu_fallback: bool = False, region: Optional[list[int]] = None,
+                       use_cache: bool = True) -> dict[str, Any]:
     """Run a predefined, validated float32 Metal kernel on the iPad GPU. Kernels: fbm (terrain
     heightmap noise: width, height, octaves, seed, scale, offset_x/y), distance_field (width,
     height, points), blur (separable Gaussian: width, height, radius, sigma; input fbm or an
@@ -995,19 +1136,38 @@ def ipad_metal_compute(kernel: Literal["fbm", "distance_field", "blur", "matmul"
     unity_asset_path (under Assets/) it is copied into the project: never over a different
     existing file unless overwrite=True, identical files are left alone, .meta files and GUIDs
     are never touched. cpu_fallback=True runs the same NumPy reference on the PC when the iPad
-    is unreachable (fbm, mandelbrot, distance_field), unless memory pressure is CRITICAL."""
+    is unreachable (fbm, mandelbrot, distance_field), unless memory pressure is CRITICAL.
+    region=[x0, y0, x1, y1] saves and transfers only that part of an image result (16/8-bit
+    scaling still uses the whole result's range, so tiles match). For Unity assets, a validated
+    result already brought to the PC by an identical request is reused (use_cache=False to
+    recompute), and when replacing an asset only the 256 KiB blocks that differ are fetched."""
     ext = {"npy": "npy", "r32": "r32", "raw16": "raw", "png16": "png", "png8": "png"}[format]
     auto_name = f"metal-{new_task_id()}.{ext}" if unity_project and not save_as else None
     req = metal_backend.validate(kernel, params, precision=precision, validate_mode=validate,
-                                 save=save_as or auto_name, fmt=format)
+                                 save=save_as or auto_name, fmt=format, region=region)
     if bool(unity_project) != bool(unity_asset_path):
         raise RuntimeError("give both unity_project and unity_asset_path, or neither")
+    started = time.perf_counter()
+    dest = None
     if unity_project:
-        unity_assets.resolve(unity_project, unity_asset_path)  # check before spending GPU time
+        _, dest = unity_assets.resolve(unity_project, unity_asset_path)  # check before spending GPU time
+    key = metal_backend.cache_key(req) if unity_project and use_cache else None
+    hit = rt.metal_cache.get(key) if key else None
+    if hit:
+        data, meta = hit
+        result = {"ran_on": "pc-cache", "cache": "hit", "kernel": kernel, "precision": "float32",
+                  "saved": {k: meta.get(k) for k in ("format", "bytes", "sha256", "value_range", "region")},
+                  "validation": meta.get("validation"),
+                  "note": "identical request already computed, validated and brought to the PC; no GPU run or "
+                          "transfer"}
+        result["unity_asset"] = _place_asset(unity_project, unity_asset_path, meta["sha256"], overwrite,
+                                             lambda tmp: Path(tmp).write_bytes(data))
+        result["end_to_end_s"] = round(time.perf_counter() - started, 3)
+        return result
     outcome, result, uploaded = _metal_call("run", req, timeout=300)
     if result is None:
         out = {"ran_on": None, "outcome": outcome["outcome"], "task_id": outcome["task_id"],
-               "error": _brief(outcome).get("stderr") or outcome.get("error")}
+               "error": _failure_text(outcome)}
         if outcome["outcome"] == "unavailable" and cpu_fallback and kernel in metal_backend.CPU_FALLBACK:
             level = rt.pressure_state().get("level") if os.name == "nt" else None
             if level == "CRITICAL":
@@ -1024,21 +1184,19 @@ def ipad_metal_compute(kernel: Literal["fbm", "distance_field", "blur", "matmul"
     if result.get("error") or not unity_project or not result.get("saved"):
         return result
     saved = result["saved"]
+    result["cache"] = "miss" if key else "off"
     try:
-        decision = unity_assets.precheck(unity_project, unity_asset_path, saved["sha256"], overwrite)
-        if decision == "unchanged":
-            result["unity_asset"] = {"asset": unity_asset_path, "action": "unchanged", "sha256": saved["sha256"],
-                                     "note": "identical content already in place; nothing transferred or reimported"}
-        elif decision == "refuse":
-            result["unity_asset"] = {"asset": unity_asset_path, "action": "refused",
-                                     "note": "the asset exists with different content; pass overwrite=True to replace "
-                                             "it (its .meta and GUID are kept). Nothing was transferred."}
-        else:
-            def write(tmp):
-                data, info = transfer.download_bytes(rt.transport, saved["name"])
-                Path(tmp).write_bytes(data)
-            result["unity_asset"] = unity_assets.place(unity_project, unity_asset_path, write,
-                                                       expected_sha=saved["sha256"], overwrite=overwrite)
+        def write(tmp):
+            base = dest.read_bytes() if overwrite and dest is not None and dest.is_file() else None
+            data, info = transfer.download_bytes(rt.transport, saved["name"], base=base)
+            result["transfer"] = {k: info[k] for k in ("bytes", "fetched_bytes", "reused_bytes", "wire_bytes", "calls",
+                                                       "codecs", "seconds")}
+            Path(tmp).write_bytes(data)
+            if key:
+                rt.metal_cache.put(key, data, {k: saved.get(k) for k in ("format", "bytes", "value_range", "region")}
+                                   | {"validation": result.get("validation")})
+        result["unity_asset"] = _place_asset(unity_project, unity_asset_path, saved["sha256"], overwrite, write)
+        result["end_to_end_s"] = round(time.perf_counter() - started, 3)
     finally:
         if auto_name:  # a result named by this tool is removed from the iPad once handled
             try:
@@ -1070,8 +1228,8 @@ def ipad_metal_benchmark(kernel: Literal["fbm", "distance_field", "blur", "matmu
     if download and gpu.get("saved"):
         t = time.perf_counter()
         data, info = transfer.download_bytes(rt.transport, gpu["saved"]["name"])
-        out["download"] = {"bytes": info["bytes"], "wire_bytes": info["wire_bytes"],
-                           "seconds": round(time.perf_counter() - t, 3)}
+        out["download"] = {"bytes": info["bytes"], "wire_bytes": info["wire_bytes"], "calls": info["calls"],
+                           "codecs": info["codecs"], "seconds": round(time.perf_counter() - t, 3)}
     if include_ipad_cpu and kernel in metal_backend.CPU_FALLBACK:
         t = time.perf_counter()
         oc, cpu, _ = _metal_call("cpu_reference", req, timeout=600)

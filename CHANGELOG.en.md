@@ -2,6 +2,39 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
+## 2.2.0 — Build workspaces, 16 GB builds and faster GPU transfers (unreleased, in review)
+
+Based on 2.1.0. Details: [docs/UNITY_16GB.en.md](docs/UNITY_16GB.en.md).
+
+### Unity builds
+- Local build workspaces (`unity_workspaces.json` outside the repository, or `IPAD_RELAY_UNITY_WORKSPACES`):
+  - each names its project folder, target, build method, editor, output folder, reference logs and optional measured evidence
+  - a workspace authorizes its project folder; `IPAD_RELAY_UNITY_PROJECTS` keeps working
+  - the editor's version resource must match the project's Unity version
+- New read-only tool `unity_workspaces`; the server now has 31 tools.
+- Output protection:
+  - builds whose method reads the output folder from a variable get a new folder each time
+  - a fixed output folder with files blocks the build unless `existing_output` is `keep_copy` (moved to `.prev-<time>`) or `replace`
+- Admission checks physical memory as well as commit, and in the 16 GB profile also the memory trend and paging (only while under 3 GiB is available). The reserve is configurable (`reserve_mib`, `IPAD_RELAY_BUILD_RESERVE_MIB`). Every check is reported with its value.
+- Estimates: the largest of this server's own profiles (+10 %), then a workspace's evidence (+10 %, +15 % when partial), then defaults. The WebGL default is now 8 GiB (was 6 GiB).
+- Optional `machine_profile="16gb"`:
+  - 2 GiB reserves and 60 s between builds
+  - holds this server's heavy local tasks while a build compiles C++, links or runs wasm-opt
+  - `BEE_BUILD_THREADS=8` (experimental)
+  - paging monitoring
+  - worker-count advice from the largest compiler process measured
+- Profiles add exact Bee phase times from the trace, per-phase memory, the most processes per tool and paging. Failed or incomplete builds no longer feed estimates.
+- The queue's plan shows the command, environment, output, estimate, current resources, every admission check and what would happen.
+
+### iPad GPU transfers
+- 3 MiB downloads per call (was 256 KiB), halved after a 413 or a lost answer; zlib only when a sample compresses.
+- Block-level reuse when replacing a file; `region` tiles; a verified PC result cache.
+- Read steps and chunk stores run once more when the iPad's Python exits without output; nothing that changes state is retried.
+- Measured end to end: creating an 8.4 MB heightmap asset 8.45 s → 3.26 s, replacing it 8.16 s → 2.59 s, the same request again 0.03 s.
+
+### Verified, not changed
+- The installed WebGL toolchain's link modes, threads and environment variables; C++ per assembly with candidates such as the XR packages. Project settings are left to you.
+
 ## 2.1.0 — PC memory, Unity builds and the iPad GPU (unreleased, in review)
 
 Based on 2.0.0 with the review fixes. Details: [docs/UNITY_MEMORY.en.md](docs/UNITY_MEMORY.en.md).

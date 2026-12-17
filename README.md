@@ -8,7 +8,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 
 把适合独立运行的 Python 计算交给 iPad。电脑端支持直接发送脚本，也可以用 Codex 等 MCP 客户端调用以下工具：
 
-**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器。**2.1 版**新增 Windows 内存监控、内存压力等级、Unity 构建分析与编排，以及经过验证的 iPad Metal GPU 后端（[详情](docs/UNITY_MEMORY.md)）。共 30 个工具：
+**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器。**2.1 版**新增 Windows 内存监控、内存压力等级、Unity 构建分析与编排，以及经过验证的 iPad Metal GPU 后端（[详情](docs/UNITY_MEMORY.md)）。**2.2 版**新增带专用 Editor 的本地构建工作区、基于物理内存的准入、可选的 16 GB 构建配置、经核实的 WebGL 链接内存研究，以及更快的 iPad GPU 传输（[详情](docs/UNITY_16GB.md)）。共 31 个工具：
 
 | 类别 | 工具 |
 |---|---|
@@ -18,7 +18,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 | 文件 | `ipad_upload`、`ipad_download`、`ipad_cleanup`（设置 `IPAD_RELAY_ALLOWED_DIRS` 之前关闭） |
 | 计算 | `compute_local`、`compute_remote`、`compute_recommend`、`compute_auto`、`compute_hybrid`、`compute_benchmark` |
 | 电脑内存（2.1） | `system_memory_status`（内存、提交量和压力等级）、`system_resource_report` |
-| Unity 构建（2.1） | `unity_build_status`、`unity_build_memory_profile`、`unity_build_analyze`、`unity_build_recommend`、`unity_build_queue`（默认只给计划；传入 `start=True` 才运行） |
+| Unity 构建（2.1） | `unity_build_status`、`unity_build_memory_profile`、`unity_build_analyze`、`unity_build_recommend`、`unity_build_queue`（默认只给计划；传入 `start=True` 才运行）、`unity_workspaces`（2.2，只读） |
 | iPad GPU（2.1） | `ipad_gpu_capabilities`、`ipad_metal_compute`、`ipad_metal_benchmark`（预定义的 float32 内核，每次都与 NumPy 比对） |
 | 实验 | `ipad_codex_task`（默认关闭；在 iPadOS 上被阻止，见[研究笔记](docs/RESEARCH.md)） |
 
@@ -32,9 +32,9 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
   - 依据电脑实时内存和 CPU、iPad 经测试的能力以及耗时历史
   - 受保护的任务（训练、渲染、交互或引擎工作）始终留在电脑上
 - 电脑内存压力（NORMAL、MODERATE、HIGH、CRITICAL，带迟滞）会影响调度和队列：HIGH 和 CRITICAL 时启动的本地任务更少，耗内存的任务会等待。不会修改 Windows 或 Unity 设置，也绝不终止进程。
-- Unity 构建：实测一次 WebGL 构建在 wasm-opt 阶段私有内存峰值达 7.9 GiB，可用内存只剩 1 GiB。`unity_build_queue` 让请求的构建依次进行，只在内存允许时启动，并剖析每个阶段。
+- Unity 构建：实测一次 WebGL 构建在 wasm-opt 阶段私有内存峰值达 7.9 GiB，可用内存只剩 1 GiB。`unity_build_queue` 让请求的构建依次进行，只在物理内存、提交量和换页都允许时启动，绝不覆盖之前的输出，并剖析每个阶段。
 
-文档：[内存、Unity 与 iPad GPU（2.1）](docs/UNITY_MEMORY.md) · [架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
+文档：[内存、Unity 与 iPad GPU（2.1）](docs/UNITY_MEMORY.md) · [16 GB 上的 Unity WebGL（2.2）](docs/UNITY_16GB.md) · [架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
 
 **先分块。** 如果目标只是降低电脑峰值内存，在电脑上分块处理通常比交给 iPad 更好。[后续实测](#后续实测分块与真实峰值内存)中，分块把电脑工作集峰值从 123 MiB 降到 30 MiB，与直接调用 Relay 的客户端本身相当，端到端也更快。电脑 CPU 正忙于其他工作，且任务能就地生成样本、只返回少量结果（分块统计、参数模拟等）时，再交给 iPad。不能扩展显存、合并内存或直接读取电脑路径。
 

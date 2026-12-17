@@ -44,6 +44,16 @@
 | `ipad_metal_compute` 拒绝 float64 | iPad GPU 不支持 float64 | 在 CPU 上运行 float64 任务（`compute_local` / `compute_remote`）。 |
 | 资源没有被写入 | 已存在内容不同的同名资源 | 传入 `overwrite=True`（保留 `.meta` 和 GUID）。 |
 
+## 构建工作区与传输（2.2）
+
+| 现象 | 原因 | 处理方法 |
+|---|---|---|
+| `unity_workspaces` 列出问题 | 本地工作区文件中的路径、Editor 版本或输出目录有误 | 修改 `%LOCALAPPDATA%\aShellRelay\unity_workspaces.json`；每个问题都会指出字段。 |
+| 计划显示输出被阻止 | 构建方法写入已有文件的固定目录 | 传入 `existing_output="keep_copy"`（旧文件被移走）或 `"replace"`；或让构建方法从环境变量读取目录（`output_env`）。 |
+| 构建在 `physical memory after the build's expected peak` 上等待 | 可用内存减去估算低于保留量 | 自行关闭不需要的工作，或在清楚后果的前提下降低 `reserve_mib`。只看提交余量是不够的。 |
+| 构建在 `not paging heavily` 上等待 | 可用内存很少时，电脑从磁盘读取大量页面 | 稍等；只有可用内存低于 3 GiB 时才检查换页。 |
+| iPad 上每三次 Python 调用就有一次无输出失败（`iPad step failed:` 后面没有内容） | a-Shell 的一个解释器槽位损坏，可能出现在 a-Shell 的 `Fatal Python error: _PyImport_Init` 之后，曾在极大的响应后出现 | 在 iPad 上重启 a-Shell。读取和分块存储会重试一次；其他步骤会报告失败，绝不重试。 |
+
 ## 回退
 
 - 证书：`.\generate.ps1 -Rollback` 恢复上一个客户端证书和密钥。

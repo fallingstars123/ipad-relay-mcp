@@ -142,6 +142,101 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(transfer.cleanup(self.t)["removed"], [])  # nothing old enough
         self.assertEqual(transfer.cleanup(self.t, everything=True)["removed"], ["a.txt"])
 
+    def test_large_chunks_skip_zlib_for_noise_and_reuse_unchanged_blocks(self):
+        noise = os.urandom(600_000)
+        text = b"terrain row " * 60_000
+        transfer.upload_bytes(self.t, noise, "noise.bin")
+        transfer.upload_bytes(self.t, text, "text.bin")
+        data, info = transfer.download_bytes(self.t, "noise.bin")
+        self.assertEqual(data, noise)
+        self.assertEqual((info["calls"], info["codecs"]), (2, {"none": 1}))  # one info call + one read
+        data, info = transfer.download_bytes(self.t, "text.bin")
+        self.assertEqual(data, text)
+        self.assertEqual(info["codecs"], {"zlib": 1})
+        self.assertLess(info["wire_bytes"], len(text) // 10)
+        # change one 256 KiB block on the iPad: only that block is fetched again
+        changed = bytearray(noise)
+        changed[300_000:300_010] = b"0123456789"
+        transfer.upload_bytes(self.t, bytes(changed), "noise.bin")
+        data, info = transfer.download_bytes(self.t, "noise.bin", base=noise)
+        self.assertEqual(data, bytes(changed))
+        self.assertEqual(info["fetched_bytes"], transfer.BLOCK_BYTES)
+        self.assertEqual(info["reused_bytes"], len(noise) - transfer.BLOCK_BYTES)
+        same, info = transfer.download_bytes(self.t, "noise.bin", base=bytes(changed))
+        self.assertEqual((same, info["fetched_bytes"], info["calls"]), (bytes(changed), 0, 1))
+        # a shorter or longer base still yields exactly the iPad file
+        for base in (noise[:100_000], noise + b"tail"):
+            out, _ = transfer.download_bytes(self.t, "noise.bin", base=base)
+            self.assertEqual(out, bytes(changed))
+
+    def test_answer_too_large_halves_the_read(self):
+        class Rejected(Exception):
+            status = 413
+
+        class Capped:
+            def __init__(self, inner, limit):
+                self.inner, self.limit, self.rejected = inner, limit, 0
+
+            def run(self, command, timeout=50):
+                out = self.inner.run(command, timeout)
+                if len(out["stdout"]) > self.limit:
+                    self.rejected += 1
+                    raise Rejected()
+                return out
+
+            def redact(self, text):
+                return text
+
+        data = os.urandom(900_000)
+        transfer.upload_bytes(self.t, data, "big.bin")
+        capped = Capped(self.t, 400_000)
+        out, info = transfer.download_bytes(capped, "big.bin")
+        self.assertEqual(out, data)
+        self.assertGreater(capped.rejected, 0)
+        self.assertLessEqual(info["chunk_bytes"], 300_000)
+
+    def test_silent_failures_are_retried_only_for_reads(self):
+        class Flaky:
+            def __init__(self, inner):
+                self.inner, self.n, self.failed = inner, 0, 0
+
+            def run(self, command, timeout=50):
+                self.n += 1
+                if self.n % 3 == 0:  # every third Python start dies without output
+                    self.failed += 1
+                    return {"stdout": "", "stderr": "", "status": 1}
+                return self.inner.run(command, timeout)
+
+            def redact(self, text):
+                return text
+
+        data = os.urandom(200_000)
+        transfer.upload_bytes(self.t, data, "r.bin")
+        flaky = Flaky(self.t)
+        out, _ = transfer.download_bytes(flaky, "r.bin", chunk_bytes=65_536)
+        self.assertEqual(out, data)
+        self.assertGreater(flaky.failed, 0)
+        import base64
+        import re
+
+        class FailOnce(Flaky):
+            """Fails the first start of the script containing `marker`, without output."""
+            def __init__(self, inner, marker):
+                super().__init__(inner)
+                self.marker = marker
+
+            def run(self, command, timeout=50):
+                m = re.search(r"b64decode\('([^']+)'\)", command)
+                if m and self.marker in base64.b64decode(m.group(1)).decode() and not self.failed:
+                    self.failed += 1
+                    return {"stdout": "", "stderr": "", "status": 1}
+                return self.inner.run(command, timeout)
+        put = FailOnce(self.t, 'p = os.path.join(d, "part-%06d" % INDEX)')
+        self.assertTrue(transfer.upload_bytes(put, os.urandom(65_536), "w.bin")["verified"])  # chunk store: idempotent
+        self.assertEqual(put.failed, 1)
+        with self.assertRaises(TransferError):  # committing changes state: never repeated
+            transfer.upload_bytes(FailOnce(self.t, "file checksum mismatch; parts kept"), os.urandom(1000), "c.bin")
+
     def test_numpy_round_trip(self):
         try:
             import numpy as np
