@@ -23,7 +23,8 @@ def run_command(command, home, timeout=60):
         return {"stdout": " ".join(argv[1:]) + "\n", "stderr": "", "status": 0}
     assert argv[:2] == ["python3", "-c"], argv[:2]
     env = dict(os.environ, HOME=str(home), USERPROFILE=str(home), PYTHONIOENCODING="utf-8")
-    done = subprocess.run([sys.executable, "-c", argv[2]], capture_output=True, text=True,
+    # Pass the script on stdin: Windows caps command lines at 32 KB, the Relay does not.
+    done = subprocess.run([sys.executable, "-"], input=argv[2], capture_output=True, text=True,
                           encoding="utf-8", env=env, timeout=timeout)
     return {"stdout": done.stdout, "stderr": done.stderr, "status": done.returncode}
 
