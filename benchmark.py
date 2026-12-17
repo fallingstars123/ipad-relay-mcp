@@ -13,7 +13,10 @@ import tracemalloc
 
 import numpy as np
 
-ROWS = int(sys.argv[1]) if len(sys.argv) > 1 else 912
+ROWS = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].lstrip("-").isdigit() else (
+    912 if len(sys.argv) <= 1 else sys.exit(f"rows_per_chunk must be a whole number, got {sys.argv[1]!r}"))
+if not 1 <= ROWS <= 912:
+    sys.exit(f"rows_per_chunk must be between 1 and 912, got {ROWS}")
 
 
 def peak_working_set_mib():

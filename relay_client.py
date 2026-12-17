@@ -17,6 +17,25 @@ NAME = "relay.local"
 PORT = 8765
 
 
+class RelayUnavailable(ConnectionError):
+    """The command was not delivered: connecting or the TLS handshake failed. Safe to retry."""
+
+
+class RelayOutcomeUnknown(TimeoutError):
+    """The command was sent but no complete response arrived. It may have run.
+    Subclasses TimeoutError so existing `except TimeoutError` handlers still apply."""
+
+
+class RelayRejected(RuntimeError):
+    """Relay answered with an HTTP error, so the command did not run."""
+
+    def __init__(self, status):
+        hint = {401: " (token rejected: run ipad_access.py again)",
+                403: " (client certificate or token not accepted)"}.get(status, "")
+        super().__init__(f"Relay HTTP {status}{hint}")
+        self.status = status
+
+
 class RelayConnection(http.client.HTTPSConnection):
     def __init__(self, ip, context, timeout):
         super().__init__(NAME, PORT, timeout=timeout, context=context)
@@ -46,11 +65,24 @@ def run(ip: str, command: str, *, cwd=None, timeout=30, token=None,
         headers["X-Cwd"] = quote(cwd, safe="/~")
     conn = RelayConnection(ip, ctx, timeout)
     try:
-        conn.request("POST", "/run", body=body, headers=headers)
-        response = conn.getresponse()
+        try:
+            conn.connect()
+        except ssl.SSLCertVerificationError as exc:
+            raise RelayUnavailable(f"TLS verification failed for {NAME}: {exc.verify_message}. "
+                                   "Check the imported iPad certificate.") from exc
+        except OSError as exc:
+            raise RelayUnavailable(f"Cannot reach Relay at {ip}:{PORT} ({exc}). Is a-Shell in the "
+                                   "foreground with Relay on?") from exc
+        try:
+            conn.request("POST", "/run", body=body, headers=headers)
+            response = conn.getresponse()
+            payload = response.read()
+        except (OSError, http.client.HTTPException) as exc:
+            raise RelayOutcomeUnknown(f"No complete response from Relay ({type(exc).__name__}). "
+                                      "The command may have run.") from exc
         if response.status != 200:
-            raise RuntimeError(f"Relay HTTP {response.status}")
-        result = json.loads(response.read())
+            raise RelayRejected(response.status)
+        result = json.loads(payload)
         if (not isinstance(result, dict) or type(result.get("status")) is not int
                 or not all(isinstance(result.get(k), str) for k in ("stdout", "stderr"))):
             raise ValueError("Unexpected Relay response")

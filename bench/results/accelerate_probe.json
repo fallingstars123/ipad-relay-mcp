@@ -1,0 +1,51 @@
+{
+ "numpy": "2.3.1",
+ "Metal": {
+  "loaded": true,
+  "class_found": true
+ },
+ "MetalPerformanceShaders": {
+  "loaded": true,
+  "class_found": true
+ },
+ "CoreML": {
+  "loaded": true,
+  "class_found": true
+ },
+ "Accelerate": {
+  "loaded": true,
+  "class_found": null
+ },
+ "numpy_blas": {
+  "name": "openblas",
+  "version": "0.2.20"
+ },
+ "sgemm_512": {
+  "accelerate_s": 0.0014372090226970613,
+  "numpy_s": 0.0034341670107096434,
+  "speedup": 2.389469420575372,
+  "gflops_accelerate": 186.77551543355537,
+  "max_rel_err_vs_float64": 9.129401610118447e-07
+ },
+ "sgemm_1024": {
+  "accelerate_s": 0.026230250019580126,
+  "numpy_s": 0.024147166986949742,
+  "speedup": 0.9205847054040498,
+  "gflops_accelerate": 81.87049861884525,
+  "max_rel_err_vs_float64": 1.2229623976098828e-06
+ },
+ "dgemm_512": {
+  "accelerate_s": 0.011607666965574026,
+  "numpy_s": 0.006589291035197675,
+  "speedup": 0.5676671336919098,
+  "gflops_accelerate": 23.125702761470055,
+  "max_rel_err_vs_float64": 2.6489296480054097e-15
+ },
+ "dgemm_1024": {
+  "accelerate_s": 0.03793674998451024,
+  "numpy_s": 0.048753166978713125,
+  "speedup": 1.285117122542634,
+  "gflops_accelerate": 56.60694837794033,
+  "max_rel_err_vs_float64": 3.734288534216368e-15
+ }
+}

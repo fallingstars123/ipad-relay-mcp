@@ -1,0 +1,71 @@
+# Security
+
+[简体中文](SECURITY.md) · **English**
+
+## Threat model in one paragraph
+
+Relay runs shell commands inside a-Shell with the app's full access. That includes its files, its
+network and `~/Documents/.relay.json`, which holds the Relay token. Anyone who can call Relay with a valid
+client certificate and token can do the same. This project therefore treats Relay as a powerful local
+service. It is protected by mutual TLS, a token and a trusted LAN, and only trusted code runs through it.
+
+## What stays fixed
+
+- **Mutual TLS and certificate checks are never disabled.** The client pins the iPad's server certificate
+  (`.relay-cert.pem`) and the hostname `relay.local`. Relay requires the client certificate and the token.
+- **Relay stays on the LAN.** Never forward port 8765 or expose it to the internet. Set `bind` in
+  `.relay.json` to the iPad's LAN address rather than a wildcard, and run `relay off` when finished.
+- **The token stays in Windows Credential Manager.** `ipad_access.credential()` reads it at call time.
+  Nothing in this project prints, logs, exports or commits it.
+- **Certificates are renewed only when needed.** `generate.ps1 -Renew` issues a new client certificate
+  from the same CA and checks that the new key matches before swapping. It keeps `.bak` copies and restores
+  them if the swap fails. `-Rollback` restores the previous pair.
+
+## Redaction
+
+The iPad journal runner removes, before anything is written or returned:
+- ANSI colour codes
+- PEM private-key blocks
+- every string value of 8 or more characters stored under a key containing `token`, `secret` or `password`
+  in `.relay.json`
+
+The PC also replaces the exact token text in all output. Redaction is a safety net, not a guarantee: code
+that transforms a secret (for example, encodes it) can still leak it. Run trusted code only.
+
+## Files and transfer
+
+- Transfer is **off** until `IPAD_RELAY_ALLOWED_DIRS` lists PC folders. Paths are resolved, links included,
+  and must stay inside them.
+- Credential-like names are always refused on both sides, for example:
+  - keys and certificates: `*.key`, `*.pem`, `*.p12`, `id_*`
+  - secrets: `*token*`, `*secret*`, `*credential*`, `*password*`, `.env*`, `.netrc`, `*.kdbx`
+  - Relay files and databases: `.relay*`, `*.sqlite3`
+  - folders: `.ssh`, `.git`, `.gnupg`, `.aws`, `.codex`, `aShellRelay`
+- On the iPad, files live only in `~/Documents/.ipad-relay-work` and are addressed by plain names.
+- Every chunk and every whole file is SHA-256 checked. A partial or corrupt file never appears under its final name.
+- Limits apply: `IPAD_RELAY_MAX_TRANSFER_MB` (default 64), `IPAD_RELAY_IPAD_QUOTA_MB` (default 256), and
+  200 MiB must stay free on the iPad.
+
+## Local state
+
+`%LOCALAPPDATA%\aShellRelay` holds the certificates, the task database (`tasks.sqlite3`, which includes
+task code and output), `capabilities.json` and the log (`logs\ipad-relay.log`). The log records task ids,
+states and timings, never source code or tokens. Set `IPAD_RELAY_LOG_LEVEL=OFF` to disable it.
+`.gitignore` excludes certificate backups, temporary key files, databases, logs and raw benchmark data.
+
+## Codex delegation
+
+`ipad_codex_task` is disabled by default, and on current iPadOS it cannot run at all:
+- Codex CLI 0.160.0 refuses `read-only` and `workspace-write` there, because iOS cannot enforce its sandbox.
+- Codex accepts only `danger-full-access`. That would let the agent read the Relay token, and this project
+  never requests it.
+- The tool checks isolation before every task. When the sandbox is refused it returns `blocked`, and it
+  never tries a weaker mode.
+- It never passes `--dangerously-*` or `--approve-for-me`.
+
+See [RESEARCH.en.md](RESEARCH.en.md#codex-on-the-ipad-why-delegation-stays-off).
+
+## Reporting
+
+Do not post keys, tokens, `.relay.json`, logs or task databases in issues. Describe the problem and the
+error type instead.

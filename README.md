@@ -8,9 +8,28 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 
 把适合独立运行的 Python 计算交给 iPad。电脑端支持直接发送脚本，也可以用 Codex 等 MCP 客户端调用以下工具：
 
-- `ipad_pwd()` 返回 iPad 上的工作目录。
-- `ipad_python(code, task_id=None)` 运行 Python 3，返回 `stdout`、`stderr`、`status` 和 `task_id`。每次运行都会在 iPad 上记录日志，重复使用的 `task_id` 会被拒绝，避免同一任务意外运行两次。
-- `ipad_result(task_id)` 读取任务日志：`running`、`done` 或 `missing`，并附带输出。超时后调用它，而不是重新运行任务。
+**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器，共 20 个工具：
+
+| 类别 | 工具 |
+|---|---|
+| 运行（原有） | `ipad_pwd`、`ipad_python(code, task_id=None, measure_memory=False)`、`ipad_result(task_id)` |
+| 状态 | `ipad_status`、`ipad_health`、`ipad_resources`、`ipad_capabilities` |
+| 队列 | `ipad_submit`、`ipad_progress`、`ipad_cancel`（可取消排队中和本地的任务；Relay 无法取消正在运行的 iPad 任务） |
+| 文件 | `ipad_upload`、`ipad_download`、`ipad_cleanup`（设置 `IPAD_RELAY_ALLOWED_DIRS` 之前关闭） |
+| 计算 | `compute_local`、`compute_remote`、`compute_recommend`、`compute_auto`、`compute_hybrid`、`compute_benchmark` |
+| 实验 | `ipad_codex_task`（默认关闭；在 iPadOS 上被阻止，见[研究笔记](docs/RESEARCH.md)） |
+
+- 每次 iPad 运行都有日志。连接中断时，服务器读取日志：
+  - 从未开始的任务用同一 ID 重发一次
+  - 已经开始的任务绝不重发
+  - 重复使用的 `task_id` 返回第一次运行的结果
+- 结果状态明确：`completed`、`failed`、`unknown`、`interrupted`、`unavailable`、`cancelled`。
+- `compute_recommend` 和 `compute_auto` 按策略选择设备和算法：
+  - `performance_first`、`memory_first`、`cpu_relief`、`balanced`、`local_only`、`ipad_only` 或 `hybrid`
+  - 依据电脑实时内存和 CPU、iPad 经测试的能力以及耗时历史
+  - 受保护的任务（训练、渲染、交互或引擎工作）始终留在电脑上
+
+文档：[架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
 
 **先分块。** 如果目标只是降低电脑峰值内存，在电脑上分块处理通常比交给 iPad 更好。[后续实测](#后续实测分块与真实峰值内存)中，分块把电脑工作集峰值从 123 MiB 降到 30 MiB，与直接调用 Relay 的客户端本身相当，端到端也更快。电脑 CPU 正忙于其他工作，且任务能就地生成样本、只返回少量结果（分块统计、参数模拟等）时，再交给 iPad。不能扩展显存、合并内存或直接读取电脑路径。
 
@@ -42,7 +61,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 
 - 整张网格的真实峰值为 123 MiB，上表采样得到的 88.5 MiB 漏掉了峰值。
 - 分块得到相同计数，峰值约 30 MiB，基本就是 Python 加 NumPy 本身，与直接调用 Relay 客户端的 29.3 MiB 接近。
-- 常驻 MCP 服务在客户端运行期间一直占用约 59 MiB，超过分块任务的整个峰值。对内存敏感的批量任务请用 `direct.py`。
+- 常驻 MCP 服务在客户端运行期间一直占用约 59 MiB，超过分块任务的整个峰值。但它运行起来之后，每多一个 iPad 任务几乎不再增加内存：[2.0 基准测试](docs/BENCHMARKS.md)中为 0.00–0.07 MiB，而新启动的直连客户端需要 27 MiB，新启动的 MCP 客户端加服务器需要 120 MiB。单次对内存敏感的运行用 `direct.py`；反复卸载任务时保持一个 MCP 会话。
 - 电脑上 NumPy 2.3.1 并不稳定地快于 1.26.0，因此 iPad 计算更快不能归因于版本差异。
 - 这台笔记本上重复批次的耗时相差可达约 2 倍，耗时仅供粗略参考。每一批中分块都更快。
 - iPad 上（NumPy 2.3.1，经 MCP 各运行一次），整张网格耗时 0.83 秒，tracemalloc 峰值 76.0 MiB；每块 16 行耗时 0.81 秒，峰值 1.4 MiB。
@@ -76,17 +95,36 @@ $env:IPAD_IP = '192.0.2.10'
 & $py check_mcp.py
 ```
 
-期望直连输出 5050。MCP 自测会检查工作目录和 20 的阶乘，用 `ipad_result` 读回任务日志，并确认重复的 `task_id` 会被拒绝。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
+期望直连输出 5050。`check_mcp.py` 会启动服务器，并对 iPad 调用所有可以安全调用的工具：
+- 原有工具，以及重复 `task_id` 的日志恢复
+- 状态、健康检查和资源
+- 本地与远程计算，以及推荐和自动调度
+- 带幂等的队列
+- 带跨设备校验的混合任务
+- 基准测试、清理，以及 `ipad_codex_task` 的预期拒绝
+
+先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具；`check_mcp.py --multi` 检查共享同一队列的两个服务器是否每个任务只运行一次。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
 
 ## Codex 和命令行
 
+`register_codex.py` 把 Codex `config.toml` 中的 `ipad_relay` 项指向本仓库：
+- 先备份为 `config.toml.bak-<时间>`
+- 只修改 `[mcp_servers.ipad_relay]` 一节
+- 传入 `IPAD_IP`、`LOCALAPPDATA`，以及可选的 `IPAD_RELAY_LOCAL_PYTHON`（本地任务使用的、装有 NumPy 的 Python）
+
+完成后重启 Codex。`--rollback` 恢复最近的备份。
+
 ```powershell
-codex mcp add ipad_relay --env "IPAD_IP=$env:IPAD_IP" --env "LOCALAPPDATA=$env:LOCALAPPDATA" -- "$py" -B (Resolve-Path .\ipad_mcp.py).Path
+$env:IPAD_RELAY_LOCAL_PYTHON = (Get-Command python).Source   # 装有 NumPy 的 Python
+& $py register_codex.py --dry-run
+& $py register_codex.py
 'print(6*7)' | & $py call_ipad.py
 Get-Content -Raw benchmark.py | & $py direct.py
 ```
 
-基准程序需要 iPad 上可用的 NumPy。本地对照可在安装 NumPy 的环境运行 python benchmark.py。代码用 print 输出，检查返回的 status、stdout、stderr。源码限 32 KiB，MCP 每个输出流最多返回 32,000 字符。超时 50 秒不代表远程执行已终止，不要自动重试，改用超时信息中的 `task_id` 调用 `ipad_result`。Relay 一次只运行一条命令，所以 `ipad_result` 会等正在运行的任务结束后再返回输出。若 `ipad_result` 也超时，说明任务仍在运行，稍后再查。若返回 `running`，说明任务未完成就停止了，多半是 iPadOS 挂起了 a-Shell，换一个新的 `task_id` 重新运行。
+`codex mcp add ipad_relay --env "IPAD_IP=$env:IPAD_IP" --env "LOCALAPPDATA=$env:LOCALAPPDATA" -- "$py" -B (Resolve-Path .\ipad_mcp.py).Path` 仍然可用，但不会保留备份。
+
+基准程序需要 iPad 上可用的 NumPy。本地对照可在安装 NumPy 的环境运行 python benchmark.py。代码用 print 输出，检查返回的 status、stdout、stderr。源码限 32 KiB，MCP 每个输出流最多返回 32,000 字符。超时 50 秒不代表远程执行已终止，不要自动重试，改用超时信息中的 `task_id` 调用 `ipad_result`。Relay 一次只运行一条命令，所以 `ipad_result` 会等正在运行的任务结束后再返回输出。若 `ipad_result` 也超时，说明任务仍在运行，稍后再查。若返回 `interrupted`，说明任务未完成就停止了，多半是 iPadOS 挂起了 a-Shell。它的副作用未知：先检查输出或检查点，再决定是否用新的 `task_id` 重新运行。
 
 实测中，一个 65 秒的任务在 50 秒时超时，任务结束后 `ipad_result` 返回了它的输出。
 
@@ -103,6 +141,7 @@ python -m unittest discover -s tests
 - 仅在可信局域网使用，保持 a-Shell 在前台。系统可能在锁屏后挂起应用。用完执行 `relay off`。不要将端口暴露到公网。
 - TLS 验证 relay.local 和已导入的服务端证书，另需客户端证书与 Token。不要关闭验证。客户端证书有效期一年，到期前用 `.\generate.ps1 -Renew` 更新。
 - **授权 Python 等于允许以 a-Shell 权限运行代码**，包含访问应用文件、凭据和网络，也包括 `.relay.json` 中的 Relay Token。只连接可信客户端，审核模型生成的代码。若由 AI 代理调用 `ipad_python`，请保留客户端的工具批准提示，或明确接受模型生成的代码以这些权限运行。输出替换不能保证拦截敏感数据。不要将密钥、Token、配置文件或日志发到 Issues。
+- 在 `IPAD_RELAY_ALLOWED_DIRS` 指定允许的文件夹之前，文件传输保持关闭，而且始终拒绝看起来像凭据的文件。详见[安全](docs/SECURITY.md)。
 - 用 `codex mcp remove ipad_relay` 移除注册。可从 Windows 凭据管理器删除对应的 aShellRelay 凭据。
 
 独立客户端项目，依赖 a-Shell 提供的 Relay。许可见 [MIT](LICENSE)。

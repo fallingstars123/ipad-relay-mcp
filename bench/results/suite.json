@@ -1,0 +1,5408 @@
+{
+ "started": 1797473300.800857,
+ "finished": 1797473503.003822,
+ "runs_per_case": 3,
+ "environment": {
+  "pc": {
+   "os": "Windows-10",
+   "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+   "logical_cpus": 20,
+   "ram_bytes": 16849256448,
+   "available_bytes_at_start": 2683666432,
+   "memory_load_percent_at_start": 84,
+   "cpu_percent_at_start": 7.8,
+   "gpu": [
+    "NVIDIA GeForce RTX 4060 Laptop GPU"
+   ],
+   "python_numpy_scipy_networkx": [
+    "3.10.6",
+    "1.26.0",
+    "1.11.3",
+    "3.1"
+   ]
+  },
+  "ipad": {
+   "machine": "iPad8,9",
+   "python": "3.13.1+",
+   "memory.total_bytes": 5977227264,
+   "memory.available_bytes": 2312880128,
+   "memory.load_percent": 61.3,
+   "cpu_percent": 3.3,
+   "cpu_physical": 8,
+   "cpu_frequency": null,
+   "gpu.name": "Apple A12Z GPU",
+   "gpu.recommended_working_set_bytes": 4294983680,
+   "relay_round_trip_s": 0.0734,
+   "python_call_s": 0.5367
+  }
+ },
+ "summary": [
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.5469663000258151,
+    "min": 0.5266084999893792,
+    "max": 0.555015399993863,
+    "n": 3,
+    "cv": 0.022021102530307757
+   },
+   "compute_s": {
+    "median": 0.4226896000036504,
+    "min": 0.40739579999353737,
+    "max": 0.4342093000013847,
+    "n": 3,
+    "cv": 0.026060342367562727
+   },
+   "cpu_s": {
+    "median": 3.9375,
+    "min": 3.25,
+    "max": 4.3125,
+    "n": 3,
+    "cv": 0.11477560914099388
+   },
+   "pc_peak_ws": {
+    "median": 46510080,
+    "min": 46428160,
+    "max": 46514176,
+    "n": 3,
+    "cv": 0.0008522950201813376
+   },
+   "pc_peak_private": {
+    "median": 706985984,
+    "min": 706912256,
+    "max": 706994176,
+    "n": 3,
+    "cv": 5.210831123929903e-05
+   },
+   "stable_result": true,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146119,
+    "x_sum": 0.32483717097857034
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.34874019998824224,
+    "min": 0.3311467999883462,
+    "max": 0.36041570000816137,
+    "n": 3,
+    "cv": 0.034692164452773365
+   },
+   "compute_s": {
+    "median": 0.11878800392150879,
+    "min": 0.11329388618469238,
+    "max": 0.1302800178527832,
+    "n": 3,
+    "cv": 0.05859222176530544
+   },
+   "cpu_s": {
+    "median": 0.11088025,
+    "min": 0.105662958,
+    "max": 0.11846416700000001,
+    "n": 3,
+    "cv": 0.047065449182991076
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 12419877,
+    "min": 12418804,
+    "max": 12420155,
+    "n": 3,
+    "cv": 4.690206971379972e-05
+   },
+   "client_ws_delta": {
+    "median": 36864,
+    "min": 20480,
+    "max": 69632,
+    "n": 3,
+    "cv": 0.48279450151921816
+   },
+   "bytes_sent": {
+    "median": 11204,
+    "min": 11204,
+    "max": 11204,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 85,
+    "min": 85,
+    "max": 85,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146082,
+    "x_sum": 0.32483717097857034
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.42951869999524206,
+    "min": 0.4158254000067245,
+    "max": 0.4505283000180498,
+    "n": 3,
+    "cv": 0.03304021051297131
+   },
+   "compute_s": {
+    "median": 0.30070739999064244,
+    "min": 0.290067399997497,
+    "max": 0.3194082999834791,
+    "n": 3,
+    "cv": 0.03997477021147989
+   },
+   "cpu_s": {
+    "median": 0.296875,
+    "min": 0.28125,
+    "max": 0.3125,
+    "n": 3,
+    "cv": 0.042973504259354
+   },
+   "pc_peak_ws": {
+    "median": 61673472,
+    "min": 61558784,
+    "max": 61800448,
+    "n": 3,
+    "cv": 0.0016002806545294035
+   },
+   "pc_peak_private": {
+    "median": 690601984,
+    "min": 690487296,
+    "max": 690737152,
+    "n": 3,
+    "cv": 0.0001478658246070429
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.4832219000090845,
+    "min": 0.44743830000516027,
+    "max": 0.5194058000051882,
+    "n": 3,
+    "cv": 0.06078501325082599
+   },
+   "compute_s": {
+    "median": 0.23836398124694824,
+    "min": 0.2353060245513916,
+    "max": 0.24111509323120117,
+    "n": 3,
+    "cv": 0.009958146537084028
+   },
+   "cpu_s": {
+    "median": 0.23099816599999998,
+    "min": 0.22773679200000002,
+    "max": 0.233377666,
+    "n": 3,
+    "cv": 0.010022526059244748
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 32894809,
+    "min": 32893661,
+    "max": 32896200,
+    "n": 3,
+    "cv": 3.1558811348319786e-05
+   },
+   "client_ws_delta": {
+    "median": 0,
+    "min": 0,
+    "max": 69632,
+    "n": 3,
+    "cv": 1.414213562373095
+   },
+   "bytes_sent": {
+    "median": 11276,
+    "min": 11276,
+    "max": 11276,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 51,
+    "min": 51,
+    "max": 51,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.3932976999785751,
+    "min": 0.3831456000043545,
+    "max": 0.41432179999537766,
+    "n": 3,
+    "cv": 0.03270931643775359
+   },
+   "compute_s": {
+    "median": 0.2757279999786988,
+    "min": 0.26616939998348244,
+    "max": 0.29407869998249225,
+    "n": 3,
+    "cv": 0.041559249723331484
+   },
+   "cpu_s": {
+    "median": 0.265625,
+    "min": 0.25,
+    "max": 0.296875,
+    "n": 3,
+    "cv": 0.07195494974565272
+   },
+   "pc_peak_ws": {
+    "median": 157634560,
+    "min": 157614080,
+    "max": 157687808,
+    "n": 3,
+    "cv": 0.0001971160748766452
+   },
+   "pc_peak_private": {
+    "median": 786874368,
+    "min": 786763776,
+    "max": 786890752,
+    "n": 3,
+    "cv": 7.167045147609801e-05
+   },
+   "stable_result": true,
+   "result": {
+    "integral": 0.09340763072856577,
+    "points": 4000001
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.3876909000100568,
+    "min": 0.38273579999804497,
+    "max": 0.4141034000203945,
+    "n": 3,
+    "cv": 0.0348703316007602
+   },
+   "compute_s": {
+    "median": 0.13466811180114746,
+    "min": 0.13158130645751953,
+    "max": 0.14475321769714355,
+    "n": 3,
+    "cv": 0.04105606529008672
+   },
+   "cpu_s": {
+    "median": 0.127400709,
+    "min": 0.12449383400000001,
+    "max": 0.137663916,
+    "n": 3,
+    "cv": 0.04350564245779923
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 128002317,
+    "min": 128002317,
+    "max": 128002317,
+    "n": 3,
+    "cv": 0.0
+   },
+   "client_ws_delta": {
+    "median": 8192,
+    "min": 4096,
+    "max": 131072,
+    "n": 3,
+    "cv": 1.2328828005937953
+   },
+   "bytes_sent": {
+    "median": 11212,
+    "min": 11212,
+    "max": 11212,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 53,
+    "min": 53,
+    "max": 53,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "integral": 0.09340763072856587,
+    "points": 4000001
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 3.116406699991785,
+    "min": 3.0897464000154287,
+    "max": 3.1344583999889437,
+    "n": 3,
+    "cv": 0.005898765825481563
+   },
+   "compute_s": {
+    "median": 2.9892033000069205,
+    "min": 2.965452100004768,
+    "max": 3.0132168999989517,
+    "n": 3,
+    "cv": 0.006523285135702366
+   },
+   "cpu_s": {
+    "median": 2.953125,
+    "min": 2.890625,
+    "max": 3.0,
+    "n": 3,
+    "cv": 0.015198454535411002
+   },
+   "pc_peak_ws": {
+    "median": 67362816,
+    "min": 67297280,
+    "max": 67436544,
+    "n": 3,
+    "cv": 0.0008444534518037964
+   },
+   "pc_peak_private": {
+    "median": 696283136,
+    "min": 696221696,
+    "max": 696745984,
+    "n": 3,
+    "cv": 0.0003360318792600925
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.2798558866867964,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 2.508518999995431,
+    "min": 2.474921200016979,
+    "max": 2.5504178999981377,
+    "n": 3,
+    "cv": 0.012297858310177621
+   },
+   "compute_s": {
+    "median": 2.2629449367523193,
+    "min": 2.2592051029205322,
+    "max": 2.2662899494171143,
+    "n": 3,
+    "cv": 0.001278882849121067
+   },
+   "cpu_s": {
+    "median": 2.2528467500000002,
+    "min": 2.251449916,
+    "max": 2.2587184579999997,
+    "n": 3,
+    "cv": 0.001396971683353116
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 37994836,
+    "min": 37993740,
+    "max": 37996267,
+    "n": 3,
+    "cv": 2.7231535344372592e-05
+   },
+   "client_ws_delta": {
+    "median": 65536,
+    "min": 4096,
+    "max": 94208,
+    "n": 3,
+    "cv": 0.6882949948968102
+   },
+   "bytes_sent": {
+    "median": 14928,
+    "min": 14928,
+    "max": 14928,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 128,
+    "min": 128,
+    "max": 128,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.27985588668679673,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.7084158000070602,
+    "min": 0.6989765999896917,
+    "max": 0.8040171000175178,
+    "n": 3,
+    "cv": 0.06436863133164347
+   },
+   "compute_s": {
+    "median": 0.5856083999969997,
+    "min": 0.5679988999909256,
+    "max": 0.6683424999937415,
+    "n": 3,
+    "cv": 0.07203256590464838
+   },
+   "cpu_s": {
+    "median": 0.578125,
+    "min": 0.5625,
+    "max": 0.65625,
+    "n": 3,
+    "cv": 0.06846963368705922
+   },
+   "pc_peak_ws": {
+    "median": 66482176,
+    "min": 66375680,
+    "max": 66600960,
+    "n": 3,
+    "cv": 0.0013839814724407955
+   },
+   "pc_peak_private": {
+    "median": 1331638272,
+    "min": 1331568640,
+    "max": 1331757056,
+    "n": 3,
+    "cv": 5.8414590845358926e-05
+   },
+   "stable_result": true,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515173,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.7312081000127364,
+    "min": 0.7243092999851797,
+    "max": 0.7842000999953598,
+    "n": 3,
+    "cv": 0.035837618468389336
+   },
+   "compute_s": {
+    "median": 0.4808220863342285,
+    "min": 0.47905707359313965,
+    "max": 0.48690199851989746,
+    "n": 3,
+    "cv": 0.006967775052564934
+   },
+   "cpu_s": {
+    "median": 0.47276054199999995,
+    "min": 0.471715583,
+    "max": 0.478709791,
+    "n": 3,
+    "cv": 0.006493496474392211
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 29499018,
+    "min": 29499018,
+    "max": 29499082,
+    "n": 3,
+    "cv": 1.022741418447978e-06
+   },
+   "client_ws_delta": {
+    "median": 12288,
+    "min": 0,
+    "max": 24576,
+    "n": 3,
+    "cv": 0.8164965809277259
+   },
+   "bytes_sent": {
+    "median": 11612,
+    "min": 11612,
+    "max": 11612,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 95,
+    "min": 95,
+    "max": 95,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515172,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 2.661002200009534,
+    "min": 2.5670291999995243,
+    "max": 2.676447100006044,
+    "n": 3,
+    "cv": 0.018351335269859367
+   },
+   "compute_s": {
+    "median": 2.538690300018061,
+    "min": 2.4461320000118576,
+    "max": 2.5540767000056803,
+    "n": 3,
+    "cv": 0.018971458392629436
+   },
+   "cpu_s": {
+    "median": 2.5,
+    "min": 2.40625,
+    "max": 2.515625,
+    "n": 3,
+    "cv": 0.019523407358938323
+   },
+   "pc_peak_ws": {
+    "median": 44634112,
+    "min": 44584960,
+    "max": 44695552,
+    "n": 3,
+    "cv": 0.0010135218404466197
+   },
+   "pc_peak_private": {
+    "median": 673476608,
+    "min": 673423360,
+    "max": 673554432,
+    "n": 3,
+    "cv": 7.991649017050134e-05
+   },
+   "stable_result": true,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 2.0525761999888346,
+    "min": 2.048408599977847,
+    "max": 2.0924762999929953,
+    "n": 3,
+    "cv": 0.00962195377002831
+   },
+   "compute_s": {
+    "median": 1.8216679096221924,
+    "min": 1.8167197704315186,
+    "max": 1.8229548931121826,
+    "n": 3,
+    "cv": 0.001476435869292183
+   },
+   "cpu_s": {
+    "median": 1.8140138749999999,
+    "min": 1.809113583,
+    "max": 1.815543416,
+    "n": 3,
+    "cv": 0.0015128151688471026
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 14894239,
+    "min": 14893343,
+    "max": 14895741,
+    "n": 3,
+    "cv": 6.642374589130567e-05
+   },
+   "client_ws_delta": {
+    "median": 8192,
+    "min": 4096,
+    "max": 73728,
+    "n": 3,
+    "cv": 1.1126972805283735
+   },
+   "bytes_sent": {
+    "median": 12548,
+    "min": 12548,
+    "max": 12548,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 144,
+    "min": 144,
+    "max": 144,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.6535094999999274,
+    "min": 0.650555300002452,
+    "max": 0.6765005000052042,
+    "n": 3,
+    "cv": 0.01756658219498761
+   },
+   "compute_s": {
+    "median": 0.5284580000152346,
+    "min": 0.5229141000017989,
+    "max": 0.5401830000046175,
+    "n": 3,
+    "cv": 0.0135696735191045
+   },
+   "cpu_s": {
+    "median": 0.5,
+    "min": 0.5,
+    "max": 0.515625,
+    "n": 3,
+    "cv": 0.014579521261578299
+   },
+   "pc_peak_ws": {
+    "median": 61427712,
+    "min": 61415424,
+    "max": 61587456,
+    "n": 3,
+    "cv": 0.0012746436451268567
+   },
+   "pc_peak_private": {
+    "median": 1325768704,
+    "min": 1325744128,
+    "max": 1325903872,
+    "n": 3,
+    "cv": 5.2972903116574695e-05
+   },
+   "stable_result": true,
+   "result": {
+    "mean_d": 0.002494016275614797,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.7872988000162877,
+    "min": 0.7258074999845121,
+    "max": 0.8195981000026222,
+    "n": 3,
+    "cv": 0.050031831887362835
+   },
+   "compute_s": {
+    "median": 0.47098588943481445,
+    "min": 0.46878790855407715,
+    "max": 0.4746990203857422,
+    "n": 3,
+    "cv": 0.005173976835385059
+   },
+   "cpu_s": {
+    "median": 0.46152583300000005,
+    "min": 0.460904917,
+    "max": 0.46730175,
+    "n": 3,
+    "cv": 0.00621771608317463
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 16808900,
+    "min": 16808809,
+    "max": 16808964,
+    "n": 3,
+    "cv": 3.7835746497806255e-06
+   },
+   "client_ws_delta": {
+    "median": 0,
+    "min": -376832,
+    "max": 69632,
+    "n": 3,
+    "cv": -1.9152719563202156
+   },
+   "bytes_sent": {
+    "median": 11348,
+    "min": 11348,
+    "max": 11348,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 147,
+    "min": 147,
+    "max": 147,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "mean_d": 0.0024940162756147974,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.5171409999893513,
+    "min": 0.50892669998575,
+    "max": 0.5272993999824394,
+    "n": 3,
+    "cv": 0.014512874784905623
+   },
+   "compute_s": {
+    "median": 0.3911097999953199,
+    "min": 0.38605979998828843,
+    "max": 0.4061072999902535,
+    "n": 3,
+    "cv": 0.021584759325536988
+   },
+   "cpu_s": {
+    "median": 0.375,
+    "min": 0.375,
+    "max": 0.390625,
+    "n": 3,
+    "cv": 0.019372788525658838
+   },
+   "pc_peak_ws": {
+    "median": 61927424,
+    "min": 61829120,
+    "max": 61931520,
+    "n": 3,
+    "cv": 0.0007647653338933125
+   },
+   "pc_peak_private": {
+    "median": 690843648,
+    "min": 690761728,
+    "max": 690896896,
+    "n": 3,
+    "cv": 8.047429778728229e-05
+   },
+   "stable_result": true,
+   "result": {
+    "mean": 1.3692738737698749,
+    "ci_low": 1.350404376248206,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.6026917000126559,
+    "min": 0.5084664000023622,
+    "max": 0.6335550999792758,
+    "n": 3,
+    "cv": 0.09148708888806756
+   },
+   "compute_s": {
+    "median": 0.33110809326171875,
+    "min": 0.3295440673828125,
+    "max": 0.33186793327331543,
+    "n": 3,
+    "cv": 0.0029242664700374417
+   },
+   "cpu_s": {
+    "median": 0.32138491599999996,
+    "min": 0.321092625,
+    "max": 0.32292158299999996,
+    "n": 3,
+    "cv": 0.0024928858054374154
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 33072320,
+    "min": 33071912,
+    "max": 33073868,
+    "n": 3,
+    "cv": 2.547507535536009e-05
+   },
+   "client_ws_delta": {
+    "median": 73728,
+    "min": -499712,
+    "max": 86016,
+    "n": 3,
+    "cv": -2.4113849093442568
+   },
+   "bytes_sent": {
+    "median": 11552,
+    "min": 11552,
+    "max": 11552,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 109,
+    "min": 109,
+    "max": 109,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "mean": 1.3692738737698746,
+    "ci_low": 1.3504043762482059,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.329658600006951,
+    "min": 0.32767430000239983,
+    "max": 0.33548689997405745,
+    "n": 3,
+    "cv": 0.010018960070070148
+   },
+   "compute_s": {
+    "median": 0.20617839999613352,
+    "min": 0.20580150000751019,
+    "max": 0.21616999999969266,
+    "n": 3,
+    "cv": 0.02293109201999044
+   },
+   "cpu_s": {
+    "median": 0.21875,
+    "min": 0.1875,
+    "max": 0.21875,
+    "n": 3,
+    "cv": 0.07071067811865475
+   },
+   "pc_peak_ws": {
+    "median": 30105600,
+    "min": 30093312,
+    "max": 30162944,
+    "n": 3,
+    "cv": 0.0010074842831645377
+   },
+   "pc_peak_private": {
+    "median": 658706432,
+    "min": 658698240,
+    "max": 658812928,
+    "n": 3,
+    "cv": 7.930411511356646e-05
+   },
+   "stable_result": true,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.4086276000016369,
+    "min": 0.3969758999883197,
+    "max": 0.41862440001568757,
+    "n": 3,
+    "cv": 0.021678725031478708
+   },
+   "compute_s": {
+    "median": 0.13497114181518555,
+    "min": 0.13406085968017578,
+    "max": 0.1358940601348877,
+    "n": 3,
+    "cv": 0.005544766927079922
+   },
+   "cpu_s": {
+    "median": 0.1268885,
+    "min": 0.126564333,
+    "max": 0.12720312499999997,
+    "n": 3,
+    "cv": 0.0020553633894127114
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 969208,
+    "min": 968901,
+    "max": 969232,
+    "n": 3,
+    "cv": 0.00015549971567309443
+   },
+   "client_ws_delta": {
+    "median": 12288,
+    "min": 0,
+    "max": 28672,
+    "n": 3,
+    "cv": 0.8602325267042626
+   },
+   "bytes_sent": {
+    "median": 11756,
+    "min": 11756,
+    "max": 11756,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 117,
+    "min": 117,
+    "max": 117,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.7678984999947716,
+    "min": 0.7507190000033006,
+    "max": 0.7755312999943271,
+    "n": 3,
+    "cv": 0.013569080183429857
+   },
+   "compute_s": {
+    "median": 0.6315230999898631,
+    "min": 0.6145901999843773,
+    "max": 0.6358295000100043,
+    "n": 3,
+    "cv": 0.014613776630372544
+   },
+   "cpu_s": {
+    "median": 0.578125,
+    "min": 0.578125,
+    "max": 0.609375,
+    "n": 3,
+    "cv": 0.025030328537576904
+   },
+   "pc_peak_ws": {
+    "median": 62390272,
+    "min": 62013440,
+    "max": 62410752,
+    "n": 3,
+    "cv": 0.002933267711260422
+   },
+   "pc_peak_private": {
+    "median": 691195904,
+    "min": 690823168,
+    "max": 691224576,
+    "n": 3,
+    "cv": 0.000264574623763418
+   },
+   "stable_result": true,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.8766801045,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.9084771000198089,
+    "min": 0.8939940000127535,
+    "max": 1.284075000003213,
+    "n": 3,
+    "cv": 0.17550595978306588
+   },
+   "compute_s": {
+    "median": 0.6529181003570557,
+    "min": 0.6491479873657227,
+    "max": 0.9290528297424316,
+    "n": 3,
+    "cv": 0.17623734032981894
+   },
+   "cpu_s": {
+    "median": 0.638822334,
+    "min": 0.634887625,
+    "max": 0.731930958,
+    "n": 3,
+    "cv": 0.0670828297441199
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 17992003,
+    "min": 17989943,
+    "max": 17992769,
+    "n": 3,
+    "cv": 6.632795378517522e-05
+   },
+   "client_ws_delta": {
+    "median": 4096,
+    "min": -65536,
+    "max": 126976,
+    "n": 3,
+    "cv": 3.643272910447418
+   },
+   "bytes_sent": {
+    "median": 11524,
+    "min": 11524,
+    "max": 11524,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 92,
+    "min": 92,
+    "max": 92,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.876680088,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.4268058000016026,
+    "min": 0.41062089998740703,
+    "max": 0.4456687000056263,
+    "n": 3,
+    "cv": 0.033486490629620384
+   },
+   "compute_s": {
+    "median": 0.2902954999881331,
+    "min": 0.28040200000396,
+    "max": 0.31632829998852685,
+    "n": 3,
+    "cv": 0.05124589411193314
+   },
+   "cpu_s": {
+    "median": 0.28125,
+    "min": 0.28125,
+    "max": 0.28125,
+    "n": 3,
+    "cv": 0.0
+   },
+   "pc_peak_ws": {
+    "median": 97452032,
+    "min": 97325056,
+    "max": 97456128,
+    "n": 3,
+    "cv": 0.000624625906292075
+   },
+   "pc_peak_private": {
+    "median": 726417408,
+    "min": 726298624,
+    "max": 726437888,
+    "n": 3,
+    "cv": 8.452060883394276e-05
+   },
+   "stable_result": true,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.02734152325599208,
+    "grad_max": 0.06172301871744232
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.3980998999904841,
+    "min": 0.38618219998897985,
+    "max": 0.46023610001429915,
+    "n": 3,
+    "cv": 0.07826387464805451
+   },
+   "compute_s": {
+    "median": 0.1676158905029297,
+    "min": 0.15784907341003418,
+    "max": 0.16767287254333496,
+    "n": 3,
+    "cv": 0.02809119955921861
+   },
+   "cpu_s": {
+    "median": 0.159178541,
+    "min": 0.149106959,
+    "max": 0.15998050000000003,
+    "n": 3,
+    "cv": 0.03169773434164897
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 68140763,
+    "min": 68139544,
+    "max": 68141863,
+    "n": 3,
+    "cv": 1.3899811208228802e-05
+   },
+   "client_ws_delta": {
+    "median": 28672,
+    "min": 12288,
+    "max": 86016,
+    "n": 3,
+    "cv": 0.7468281872767887
+   },
+   "bytes_sent": {
+    "median": 11648,
+    "min": 11648,
+    "max": 11648,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 101,
+    "min": 101,
+    "max": 101,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.027341523255992085,
+    "grad_max": 0.06172301871744232
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.3790395999967586,
+    "min": 0.35742169999866746,
+    "max": 0.39394919999176636,
+    "n": 3,
+    "cv": 0.039797616052225177
+   },
+   "compute_s": {
+    "median": 0.25219870000728406,
+    "min": 0.2393537000170909,
+    "max": 0.27194109998526983,
+    "n": 3,
+    "cv": 0.05266337718423141
+   },
+   "cpu_s": {
+    "median": 0.25,
+    "min": 0.21875,
+    "max": 0.28125,
+    "n": 3,
+    "cv": 0.10206207261596575
+   },
+   "pc_peak_ws": {
+    "median": 173772800,
+    "min": 173633536,
+    "max": 173862912,
+    "n": 3,
+    "cv": 0.0005430377263830334
+   },
+   "pc_peak_private": {
+    "median": 802840576,
+    "min": 802709504,
+    "max": 802934784,
+    "n": 3,
+    "cv": 0.00011506782939742264
+   },
+   "stable_result": true,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.39383169999928214,
+    "min": 0.3753689000150189,
+    "max": 0.40523689999827184,
+    "n": 3,
+    "cv": 0.03143591761202331
+   },
+   "compute_s": {
+    "median": 0.16123294830322266,
+    "min": 0.15994787216186523,
+    "max": 0.17245101928710938,
+    "n": 3,
+    "cv": 0.034128903176669154
+   },
+   "cpu_s": {
+    "median": 0.154035208,
+    "min": 0.152777708,
+    "max": 0.164939625,
+    "n": 3,
+    "cv": 0.034727768630909865
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 144927958,
+    "min": 144926879,
+    "max": 144929683,
+    "n": 3,
+    "cv": 7.968156220945082e-06
+   },
+   "client_ws_delta": {
+    "median": 8192,
+    "min": 0,
+    "max": 16384,
+    "n": 3,
+    "cv": 0.816496580927726
+   },
+   "bytes_sent": {
+    "median": 11520,
+    "min": 11520,
+    "max": 11520,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 142,
+    "min": 142,
+    "max": 142,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "pc_process",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.3169014000159223,
+    "min": 1.309300799999619,
+    "max": 1.3342766999849118,
+    "n": 3,
+    "cv": 0.007918299347007692
+   },
+   "compute_s": {
+    "median": 1.1931384000054095,
+    "min": 1.1875439999857917,
+    "max": 1.208293900010176,
+    "n": 3,
+    "cv": 0.007327225932456131
+   },
+   "cpu_s": {
+    "median": 1.203125,
+    "min": 1.171875,
+    "max": 1.203125,
+    "n": 3,
+    "cv": 0.012351210151730088
+   },
+   "pc_peak_ws": {
+    "median": 129327104,
+    "min": 129277952,
+    "max": 129421312,
+    "n": 3,
+    "cv": 0.0004598824255706452
+   },
+   "pc_peak_private": {
+    "median": 758403072,
+    "min": 758349824,
+    "max": 758439936,
+    "n": 3,
+    "cv": 4.877415646345892e-05
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.1624377999978606,
+    "min": 1.157054600014817,
+    "max": 1.2372974999889266,
+    "n": 3,
+    "cv": 0.030890801741946906
+   },
+   "compute_s": {
+    "median": 0.8827850818634033,
+    "min": 0.8750460147857666,
+    "max": 0.8901009559631348,
+    "n": 3,
+    "cv": 0.006964261058528823
+   },
+   "cpu_s": {
+    "median": 0.875860541,
+    "min": 0.8679743329999999,
+    "max": 0.882802625,
+    "n": 3,
+    "cv": 0.006918785297363072
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 79694397,
+    "min": 79694397,
+    "max": 79694397,
+    "n": 3,
+    "cv": 0.0
+   },
+   "client_ws_delta": {
+    "median": 20480,
+    "min": -544768,
+    "max": 86016,
+    "n": 3,
+    "cv": -1.9383456950554634
+   },
+   "bytes_sent": {
+    "median": 11456,
+    "min": 11456,
+    "max": 11456,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 41,
+    "min": 41,
+    "max": 41,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.8100848000030965,
+    "min": 0.7855935999832582,
+    "max": 0.8349640000087675,
+    "n": 3,
+    "cv": 0.024876866567300353
+   },
+   "call_s": {
+    "median": 0.4798880999733228,
+    "min": 0.4623334000061732,
+    "max": 0.506435400020564,
+    "n": 3,
+    "cv": 0.03754284335546393
+   },
+   "pc_peak_ws": {
+    "median": 28532736,
+    "min": 28528640,
+    "max": 28721152,
+    "n": 3,
+    "cv": 0.0031405402573471517
+   },
+   "pc_peak_private": {
+    "median": 16670720,
+    "min": 16330752,
+    "max": 16809984,
+    "n": 3,
+    "cv": 0.012122733079307524
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   }
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 5.210190300014801,
+    "min": 5.03909289999865,
+    "max": 5.287501299986616,
+    "n": 3,
+    "cv": 0.020041525759395967
+   },
+   "call_s": {
+    "median": 0.518551999994088,
+    "min": 0.468804000003729,
+    "max": 0.5245346000010613,
+    "n": 3,
+    "cv": 0.04956951078215008
+   },
+   "start_s": {
+    "median": 1.5334313999919686,
+    "min": 1.5125312999880407,
+    "max": 1.5962665999832097,
+    "n": 3,
+    "cv": 0.022996541775657516
+   },
+   "pc_peak_ws": {
+    "median": 126447616,
+    "min": 125849600,
+    "max": 127373312,
+    "n": 3,
+    "cv": 0.004952946545860904
+   },
+   "pc_peak_private": {
+    "median": 103161856,
+    "min": 102395904,
+    "max": 104005632,
+    "n": 3,
+    "cv": 0.006371147323910696
+   },
+   "server_peak_ws": {
+    "median": 64954368,
+    "min": 64503808,
+    "max": 65007616,
+    "n": 3,
+    "cv": 0.0034863915630998147
+   },
+   "client_peak_ws": {
+    "median": 61493248,
+    "min": 61345792,
+    "max": 62365696,
+    "n": 3,
+    "cv": 0.007290456119122715
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   }
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "runs": 9,
+   "ok": 9,
+   "wall_s": {
+    "median": 0.45859029999701306,
+    "min": 0.4407872000010684,
+    "max": 0.5294212999870069,
+    "n": 9,
+    "cv": 0.05082417604242203
+   },
+   "call_s": {
+    "median": 0.45859029999701306,
+    "min": 0.4407872000010684,
+    "max": 0.5294212999870069,
+    "n": 9,
+    "cv": 0.05082417604242203
+   },
+   "server_ws_delta": {
+    "median": 0,
+    "min": 0,
+    "max": 94208,
+    "n": 9,
+    "cv": 2.698379143115363
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   }
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.4683934999920893,
+    "min": 1.4555357999925036,
+    "max": 1.513124399993103,
+    "n": 3,
+    "cv": 0.01668781269032583
+   },
+   "call_s": {
+    "median": 1.1438695000251755,
+    "min": 1.1409521999885328,
+    "max": 1.1871479000255931,
+    "n": 3,
+    "cv": 0.018251470559401194
+   },
+   "pc_peak_ws": {
+    "median": 28491776,
+    "min": 28389376,
+    "max": 28708864,
+    "n": 3,
+    "cv": 0.004668847521156596
+   },
+   "pc_peak_private": {
+    "median": 16363520,
+    "min": 16244736,
+    "max": 16834560,
+    "n": 3,
+    "cv": 0.0154546385177229
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 7.791958899993915,
+    "min": 7.760546500008786,
+    "max": 7.83030180001515,
+    "n": 3,
+    "cv": 0.0036596497920080868
+   },
+   "call_s": {
+    "median": 1.1787546000268776,
+    "min": 1.172111899999436,
+    "max": 1.1859208000241779,
+    "n": 3,
+    "cv": 0.004782993328153943
+   },
+   "start_s": {
+    "median": 1.5349789999891073,
+    "min": 1.5131354999903124,
+    "max": 1.5386427999765147,
+    "n": 3,
+    "cv": 0.007364989440666319
+   },
+   "pc_peak_ws": {
+    "median": 125644800,
+    "min": 124981248,
+    "max": 126234624,
+    "n": 3,
+    "cv": 0.004075646416120446
+   },
+   "pc_peak_private": {
+    "median": 102699008,
+    "min": 102064128,
+    "max": 103051264,
+    "n": 3,
+    "cv": 0.0039809560698032
+   },
+   "server_peak_ws": {
+    "median": 64090112,
+    "min": 63741952,
+    "max": 64421888,
+    "n": 3,
+    "cv": 0.004331919856733954
+   },
+   "client_peak_ws": {
+    "median": 61554688,
+    "min": 61239296,
+    "max": 61812736,
+    "n": 3,
+    "cv": 0.0038107348136098102
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "runs": 9,
+   "ok": 9,
+   "wall_s": {
+    "median": 1.1129263000038918,
+    "min": 1.0910650000150781,
+    "max": 1.1579395000007935,
+    "n": 9,
+    "cv": 0.01924481866464498
+   },
+   "call_s": {
+    "median": 1.1129263000038918,
+    "min": 1.0910650000150781,
+    "max": 1.1579395000007935,
+    "n": 9,
+    "cv": 0.01924481866464498
+   },
+   "server_ws_delta": {
+    "median": 0,
+    "min": 0,
+    "max": 86016,
+    "n": 9,
+    "cv": 2.344013651837378
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 2.2282124999910593,
+    "min": 2.202894699992612,
+    "max": 2.2319213999726344,
+    "n": 3,
+    "cv": 0.005807406023302907
+   },
+   "compute_s": {
+    "median": 2.095832299994072,
+    "min": 2.082647300005192,
+    "max": 2.110327900008997,
+    "n": 3,
+    "cv": 0.005392808907250725
+   },
+   "cpu_s": {
+    "median": 2.03125,
+    "min": 2.03125,
+    "max": 2.0625,
+    "n": 3,
+    "cv": 0.007215375318230077
+   },
+   "pc_peak_ws": {
+    "median": 30674944,
+    "min": 30650368,
+    "max": 30724096,
+    "n": 3,
+    "cv": 0.000998974072026149
+   },
+   "pc_peak_private": {
+    "median": 658829312,
+    "min": 658796544,
+    "max": 658857984,
+    "n": 3,
+    "cv": 3.8100004788929904e-05
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 11.218779099988751,
+    "min": 11.127475399989635,
+    "max": 11.274610299995402,
+    "n": 3,
+    "cv": 0.005411520831661621
+   },
+   "compute_s": {
+    "median": 11.00029706954956,
+    "min": 10.902938842773438,
+    "max": 11.008894920349121,
+    "n": 3,
+    "cv": 0.004379845643409926
+   },
+   "cpu_s": {
+    "median": 10.992963292,
+    "min": 10.895390333,
+    "max": 11.001213292,
+    "n": 3,
+    "cv": 0.004383673574430754
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 1331686,
+    "min": 1331561,
+    "max": 1335457,
+    "n": 3,
+    "cv": 0.0013563266593797898
+   },
+   "client_ws_delta": {
+    "median": 8192,
+    "min": 4096,
+    "max": 90112,
+    "n": 3,
+    "cv": 1.1606894502837526
+   },
+   "bytes_sent": {
+    "median": 14964,
+    "min": 14964,
+    "max": 14964,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 121,
+    "min": 121,
+    "max": 121,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.6018824999919161,
+    "min": 0.5872047999873757,
+    "max": 0.6030362000165042,
+    "n": 3,
+    "cv": 0.012063574599923436
+   },
+   "compute_s": {
+    "median": 0.4745905000017956,
+    "min": 0.46056350000435486,
+    "max": 0.482736300007673,
+    "n": 3,
+    "cv": 0.019375689180570237
+   },
+   "cpu_s": {
+    "median": 0.46875,
+    "min": 0.4375,
+    "max": 0.484375,
+    "n": 3,
+    "cv": 0.042041094233415066
+   },
+   "pc_peak_ws": {
+    "median": 85819392,
+    "min": 85798912,
+    "max": 85819392,
+    "n": 3,
+    "cv": 0.00011250525547509946
+   },
+   "pc_peak_private": {
+    "median": 714661888,
+    "min": 714653696,
+    "max": 714678272,
+    "n": 3,
+    "cv": 1.4296522924575083e-05
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.6138120999967214,
+    "min": 0.5969481999927666,
+    "max": 0.687699000001885,
+    "n": 3,
+    "cv": 0.06227913223048667
+   },
+   "compute_s": {
+    "median": 0.32572007179260254,
+    "min": 0.3255290985107422,
+    "max": 0.3261711597442627,
+    "n": 3,
+    "cv": 0.0008262414004501825
+   },
+   "cpu_s": {
+    "median": 0.318154583,
+    "min": 0.3179685,
+    "max": 0.319298417,
+    "n": 3,
+    "cv": 0.001846295541951516
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 56458406,
+    "min": 56457406,
+    "max": 56460348,
+    "n": 3,
+    "cv": 2.1633800125540996e-05
+   },
+   "client_ws_delta": {
+    "median": 81920,
+    "min": 45056,
+    "max": 106496,
+    "n": 3,
+    "cv": 0.32444284226152503
+   },
+   "bytes_sent": {
+    "median": 14928,
+    "min": 14928,
+    "max": 14928,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 121,
+    "min": 121,
+    "max": 121,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.6123523999995086,
+    "min": 0.605720299994573,
+    "max": 0.612494400003925,
+    "n": 3,
+    "cv": 0.005179384095728584
+   },
+   "compute_s": {
+    "median": 0.4909075999748893,
+    "min": 0.4813834000087809,
+    "max": 0.4939555999881122,
+    "n": 3,
+    "cv": 0.010956052051739353
+   },
+   "cpu_s": {
+    "median": 0.484375,
+    "min": 0.46875,
+    "max": 0.484375,
+    "n": 3,
+    "cv": 0.015371886547533641
+   },
+   "pc_peak_ws": {
+    "median": 34250752,
+    "min": 34230272,
+    "max": 34275328,
+    "n": 3,
+    "cv": 0.0005377581043262263
+   },
+   "pc_peak_private": {
+    "median": 663105536,
+    "min": 663072768,
+    "max": 663367680,
+    "n": 3,
+    "cv": 0.00019900884606180932
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.5694606000033673,
+    "min": 0.481843800022034,
+    "max": 0.6037060999951791,
+    "n": 3,
+    "cv": 0.09301913622259586
+   },
+   "compute_s": {
+    "median": 0.31442713737487793,
+    "min": 0.3143908977508545,
+    "max": 0.31491804122924805,
+    "n": 3,
+    "cv": 0.0007642339578465895
+   },
+   "cpu_s": {
+    "median": 0.307591458,
+    "min": 0.307115041,
+    "max": 0.30786395899999996,
+    "n": 3,
+    "cv": 0.0010064247883452674
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 4658481,
+    "min": 4657502,
+    "max": 4659805,
+    "n": 3,
+    "cv": 0.00020257301035392166
+   },
+   "client_ws_delta": {
+    "median": 8192,
+    "min": 4096,
+    "max": 12288,
+    "n": 3,
+    "cv": 0.408248290463863
+   },
+   "bytes_sent": {
+    "median": 14924,
+    "min": 14924,
+    "max": 14924,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 121,
+    "min": 121,
+    "max": 121,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.3771680000063498,
+    "min": 1.3577370000130031,
+    "max": 1.3815523000084795,
+    "n": 3,
+    "cv": 0.00754231421737608
+   },
+   "compute_s": {
+    "median": 1.2589234999904875,
+    "min": 1.2356865999754518,
+    "max": 1.261567900015507,
+    "n": 3,
+    "cv": 0.009286697644069605
+   },
+   "cpu_s": {
+    "median": 1.234375,
+    "min": 1.234375,
+    "max": 1.25,
+    "n": 3,
+    "cv": 0.005942073791483593
+   },
+   "pc_peak_ws": {
+    "median": 129368064,
+    "min": 129196032,
+    "max": 129470464,
+    "n": 3,
+    "cv": 0.0008754283893646628
+   },
+   "pc_peak_private": {
+    "median": 758411264,
+    "min": 758251520,
+    "max": 758525952,
+    "n": 3,
+    "cv": 0.00014839022395606483
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.1619573000061791,
+    "min": 1.1380718000000343,
+    "max": 1.194190099980915,
+    "n": 3,
+    "cv": 0.019742201194133883
+   },
+   "compute_s": {
+    "median": 0.8838949203491211,
+    "min": 0.8806581497192383,
+    "max": 0.886638879776001,
+    "n": 3,
+    "cv": 0.0027659833398071647
+   },
+   "cpu_s": {
+    "median": 0.876671625,
+    "min": 0.8733848750000001,
+    "max": 0.8791,
+    "n": 3,
+    "cv": 0.002672277942758937
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 79694397,
+    "min": 79694397,
+    "max": 79694397,
+    "n": 3,
+    "cv": 0.0
+   },
+   "client_ws_delta": {
+    "median": 90112,
+    "min": 86016,
+    "max": 118784,
+    "n": 3,
+    "cv": 0.1482927535004349
+   },
+   "bytes_sent": {
+    "median": 11456,
+    "min": 11456,
+    "max": 11456,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 41,
+    "min": 41,
+    "max": 41,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 0.7271274999948218,
+    "min": 0.7007077000162099,
+    "max": 0.7466923999891151,
+    "n": 3,
+    "cv": 0.025995405031000365
+   },
+   "compute_s": {
+    "median": 0.6115410999918822,
+    "min": 0.5717144999944139,
+    "max": 0.6288431000139099,
+    "n": 3,
+    "cv": 0.03959932539189663
+   },
+   "cpu_s": {
+    "median": 0.59375,
+    "min": 0.5625,
+    "max": 0.609375,
+    "n": 3,
+    "cv": 0.03311201227233576
+   },
+   "pc_peak_ws": {
+    "median": 31809536,
+    "min": 31760384,
+    "max": 31993856,
+    "n": 3,
+    "cv": 0.0031549039851833088
+   },
+   "pc_peak_private": {
+    "median": 660848640,
+    "min": 660770816,
+    "max": 661020672,
+    "n": 3,
+    "cv": 0.00015795939495966499
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   }
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.084010099992156,
+    "min": 1.048602499999106,
+    "max": 1.104187599994475,
+    "n": 3,
+    "cv": 0.021293903260590018
+   },
+   "compute_s": {
+    "median": 0.8723888397216797,
+    "min": 0.8720507621765137,
+    "max": 0.8730311393737793,
+    "n": 3,
+    "cv": 0.00046603378275727743
+   },
+   "cpu_s": {
+    "median": 0.864949542,
+    "min": 0.864875292,
+    "max": 0.865775791,
+    "n": 3,
+    "cv": 0.00047171238155059163
+   },
+   "ipad_tracemalloc_peak": {
+    "median": 1518018,
+    "min": 1518018,
+    "max": 1518018,
+    "n": 3,
+    "cv": 0.0
+   },
+   "client_ws_delta": {
+    "median": 24576,
+    "min": 0,
+    "max": 81920,
+    "n": 3,
+    "cv": 0.966908083844349
+   },
+   "bytes_sent": {
+    "median": 11456,
+    "min": 11456,
+    "max": 11456,
+    "n": 3,
+    "cv": 0.0
+   },
+   "bytes_received": {
+    "median": 40,
+    "min": 40,
+    "max": 40,
+    "n": 3,
+    "cv": 0.0
+   },
+   "stable_result": true,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   }
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "pc_only",
+   "device": "pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.5872,
+    "min": 1.5528,
+    "max": 1.6181,
+    "n": 3,
+    "cv": 0.0168164022936146
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   }
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "ipad_only",
+   "device": "ipad",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 2.6434,
+    "min": 2.6097,
+    "max": 2.7053,
+    "n": 3,
+    "cv": 0.014924037648094296
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   }
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "hybrid_50_50",
+   "device": "ipad+pc",
+   "runs": 3,
+   "ok": 3,
+   "wall_s": {
+    "median": 1.347,
+    "min": 1.2804,
+    "max": 1.4626,
+    "n": 3,
+    "cv": 0.05521330271389151
+   },
+   "stable_result": true,
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   }
+  }
+ ],
+ "correctness": {
+  "matrix": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "monte_carlo": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "integration": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "turning_clearance": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "distance_field": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "raster_overlap": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "knn": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "bootstrap": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "integer_allocation": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "routing": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "image": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "aggregation": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  },
+  "mandelbrot": {
+   "ok": true,
+   "exact_mismatch": [],
+   "differences": []
+  }
+ },
+ "samples": [
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.5266084999893792,
+   "compute_s": 0.40739579999353737,
+   "cpu_s": 3.25,
+   "pc_peak_ws": 46428160,
+   "pc_peak_private": 706912256,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146119,
+    "x_sum": 0.32483717097857034
+   },
+   "error": null,
+   "time": 1797473303.2575948
+  },
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.36041570000816137,
+   "compute_s": 0.1302800178527832,
+   "cpu_s": 0.11846416700000001,
+   "ipad_tracemalloc_peak": 12418804,
+   "client_ws_delta": 20480,
+   "bytes_sent": 11204,
+   "bytes_received": 85,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146082,
+    "x_sum": 0.32483717097857034
+   },
+   "error": null,
+   "time": 1797473303.744794
+  },
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.555015399993863,
+   "compute_s": 0.4342093000013847,
+   "cpu_s": 4.3125,
+   "pc_peak_ws": 46510080,
+   "pc_peak_private": 706985984,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146119,
+    "x_sum": 0.32483717097857034
+   },
+   "error": null,
+   "time": 1797473304.3006797
+  },
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.34874019998824224,
+   "compute_s": 0.11878800392150879,
+   "cpu_s": 0.11088025,
+   "ipad_tracemalloc_peak": 12420155,
+   "client_ws_delta": 69632,
+   "bytes_sent": 11204,
+   "bytes_received": 85,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146082,
+    "x_sum": 0.32483717097857034
+   },
+   "error": null,
+   "time": 1797473304.7704558
+  },
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.5469663000258151,
+   "compute_s": 0.4226896000036504,
+   "cpu_s": 3.9375,
+   "pc_peak_ws": 46514176,
+   "pc_peak_private": 706994176,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146119,
+    "x_sum": 0.32483717097857034
+   },
+   "error": null,
+   "time": 1797473305.3179288
+  },
+  {
+   "section": "workloads",
+   "workload": "matrix",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.3311467999883462,
+   "compute_s": 0.11329388618469238,
+   "cpu_s": 0.105662958,
+   "ipad_tracemalloc_peak": 12419877,
+   "client_ws_delta": 36864,
+   "bytes_sent": 11204,
+   "bytes_received": 85,
+   "result": {
+    "trace": 90130.04232573215,
+    "fro": 90173.29445146082,
+    "x_sum": 0.32483717097857034
+   },
+   "error": null,
+   "time": 1797473305.8034234
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.42951869999524206,
+   "compute_s": 0.30070739999064244,
+   "cpu_s": 0.296875,
+   "pc_peak_ws": 61673472,
+   "pc_peak_private": 690601984,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "error": null,
+   "time": 1797473306.2387707
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.4832219000090845,
+   "compute_s": 0.24111509323120117,
+   "cpu_s": 0.233377666,
+   "ipad_tracemalloc_peak": 32894809,
+   "client_ws_delta": 0,
+   "bytes_sent": 11276,
+   "bytes_received": 51,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "error": null,
+   "time": 1797473306.830525
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.4505283000180498,
+   "compute_s": 0.3194082999834791,
+   "cpu_s": 0.3125,
+   "pc_peak_ws": 61558784,
+   "pc_peak_private": 690487296,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "error": null,
+   "time": 1797473307.281866
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.44743830000516027,
+   "compute_s": 0.2353060245513916,
+   "cpu_s": 0.22773679200000002,
+   "ipad_tracemalloc_peak": 32896200,
+   "client_ws_delta": 0,
+   "bytes_sent": 11276,
+   "bytes_received": 51,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "error": null,
+   "time": 1797473307.817067
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.4158254000067245,
+   "compute_s": 0.290067399997497,
+   "cpu_s": 0.28125,
+   "pc_peak_ws": 61800448,
+   "pc_peak_private": 690737152,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "error": null,
+   "time": 1797473308.2341754
+  },
+  {
+   "section": "workloads",
+   "workload": "monte_carlo",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.5194058000051882,
+   "compute_s": 0.23836398124694824,
+   "cpu_s": 0.23099816599999998,
+   "ipad_tracemalloc_peak": 32893661,
+   "client_ws_delta": 69632,
+   "bytes_sent": 11276,
+   "bytes_received": 51,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "error": null,
+   "time": 1797473308.8643248
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.41432179999537766,
+   "compute_s": 0.29407869998249225,
+   "cpu_s": 0.296875,
+   "pc_peak_ws": 157687808,
+   "pc_peak_private": 786890752,
+   "result": {
+    "integral": 0.09340763072856577,
+    "points": 4000001
+   },
+   "error": null,
+   "time": 1797473309.2796113
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.38273579999804497,
+   "compute_s": 0.14475321769714355,
+   "cpu_s": 0.137663916,
+   "ipad_tracemalloc_peak": 128002317,
+   "client_ws_delta": 8192,
+   "bytes_sent": 11212,
+   "bytes_received": 53,
+   "result": {
+    "integral": 0.09340763072856587,
+    "points": 4000001
+   },
+   "error": null,
+   "time": 1797473309.7364898
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.3932976999785751,
+   "compute_s": 0.2757279999786988,
+   "cpu_s": 0.265625,
+   "pc_peak_ws": 157634560,
+   "pc_peak_private": 786874368,
+   "result": {
+    "integral": 0.09340763072856577,
+    "points": 4000001
+   },
+   "error": null,
+   "time": 1797473310.1314893
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.3876909000100568,
+   "compute_s": 0.13466811180114746,
+   "cpu_s": 0.127400709,
+   "ipad_tracemalloc_peak": 128002317,
+   "client_ws_delta": 4096,
+   "bytes_sent": 11212,
+   "bytes_received": 53,
+   "result": {
+    "integral": 0.09340763072856587,
+    "points": 4000001
+   },
+   "error": null,
+   "time": 1797473310.6155512
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.3831456000043545,
+   "compute_s": 0.26616939998348244,
+   "cpu_s": 0.25,
+   "pc_peak_ws": 157614080,
+   "pc_peak_private": 786763776,
+   "result": {
+    "integral": 0.09340763072856577,
+    "points": 4000001
+   },
+   "error": null,
+   "time": 1797473310.9996388
+  },
+  {
+   "section": "workloads",
+   "workload": "integration",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.4141034000203945,
+   "compute_s": 0.13158130645751953,
+   "cpu_s": 0.12449383400000001,
+   "ipad_tracemalloc_peak": 128002317,
+   "client_ws_delta": 131072,
+   "bytes_sent": 11212,
+   "bytes_received": 53,
+   "result": {
+    "integral": 0.09340763072856587,
+    "points": 4000001
+   },
+   "error": null,
+   "time": 1797473311.5357969
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 3.116406699991785,
+   "compute_s": 2.9892033000069205,
+   "cpu_s": 3.0,
+   "pc_peak_ws": 67297280,
+   "pc_peak_private": 696745984,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.2798558866867964,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   },
+   "error": null,
+   "time": 1797473314.6534996
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.508518999995431,
+   "compute_s": 2.2662899494171143,
+   "cpu_s": 2.2587184579999997,
+   "ipad_tracemalloc_peak": 37993740,
+   "client_ws_delta": 4096,
+   "bytes_sent": 14928,
+   "bytes_received": 128,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.27985588668679673,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   },
+   "error": null,
+   "time": 1797473317.2620363
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 3.1344583999889437,
+   "compute_s": 3.0132168999989517,
+   "cpu_s": 2.953125,
+   "pc_peak_ws": 67362816,
+   "pc_peak_private": 696221696,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.2798558866867964,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   },
+   "error": null,
+   "time": 1797473320.3985455
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.474921200016979,
+   "compute_s": 2.2629449367523193,
+   "cpu_s": 2.2528467500000002,
+   "ipad_tracemalloc_peak": 37996267,
+   "client_ws_delta": 65536,
+   "bytes_sent": 14928,
+   "bytes_received": 128,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.27985588668679673,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   },
+   "error": null,
+   "time": 1797473322.978502
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 3.0897464000154287,
+   "compute_s": 2.965452100004768,
+   "cpu_s": 2.890625,
+   "pc_peak_ws": 67436544,
+   "pc_peak_private": 696283136,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.2798558866867964,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   },
+   "error": null,
+   "time": 1797473326.069073
+  },
+  {
+   "section": "workloads",
+   "workload": "turning_clearance",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.5504178999981377,
+   "compute_s": 2.2592051029205322,
+   "cpu_s": 2.251449916,
+   "ipad_tracemalloc_peak": 37994836,
+   "client_ws_delta": 94208,
+   "bytes_sent": 14928,
+   "bytes_received": 128,
+   "result": {
+    "poses": 1441,
+    "edges": 1500,
+    "min_clearance": 0.27985588668679673,
+    "argmin_pose": 368,
+    "below_margin": 114,
+    "borderline": 98
+   },
+   "error": null,
+   "time": 1797473328.7249198
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7084158000070602,
+   "compute_s": 0.5856083999969997,
+   "cpu_s": 0.578125,
+   "pc_peak_ws": 66600960,
+   "pc_peak_private": 1331757056,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515173,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   },
+   "error": null,
+   "time": 1797473329.4346275
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.7842000999953598,
+   "compute_s": 0.48690199851989746,
+   "cpu_s": 0.478709791,
+   "ipad_tracemalloc_peak": 29499018,
+   "client_ws_delta": 24576,
+   "bytes_sent": 11612,
+   "bytes_received": 95,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515172,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   },
+   "error": null,
+   "time": 1797473330.3107328
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.6989765999896917,
+   "compute_s": 0.5679988999909256,
+   "cpu_s": 0.5625,
+   "pc_peak_ws": 66375680,
+   "pc_peak_private": 1331568640,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515173,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   },
+   "error": null,
+   "time": 1797473331.0114992
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.7243092999851797,
+   "compute_s": 0.4808220863342285,
+   "cpu_s": 0.47276054199999995,
+   "ipad_tracemalloc_peak": 29499082,
+   "client_ws_delta": 12288,
+   "bytes_sent": 11612,
+   "bytes_received": 95,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515172,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   },
+   "error": null,
+   "time": 1797473331.8236585
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.8040171000175178,
+   "compute_s": 0.6683424999937415,
+   "cpu_s": 0.65625,
+   "pc_peak_ws": 66482176,
+   "pc_peak_private": 1331638272,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515173,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   },
+   "error": null,
+   "time": 1797473332.629172
+  },
+  {
+   "section": "workloads",
+   "workload": "distance_field",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.7312081000127364,
+   "compute_s": 0.47905707359313965,
+   "cpu_s": 0.471715583,
+   "ipad_tracemalloc_peak": 29499018,
+   "client_ws_delta": 0,
+   "bytes_sent": 11612,
+   "bytes_received": 95,
+   "result": {
+    "max": 155.72411502397438,
+    "mean": 33.74997376515172,
+    "near_px": 79501,
+    "obstacle_px": 53587
+   },
+   "error": null,
+   "time": 1797473333.4690864
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 2.676447100006044,
+   "compute_s": 2.5540767000056803,
+   "cpu_s": 2.515625,
+   "pc_peak_ws": 44634112,
+   "pc_peak_private": 673476608,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   },
+   "error": null,
+   "time": 1797473336.146684
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.0525761999888346,
+   "compute_s": 1.8229548931121826,
+   "cpu_s": 1.815543416,
+   "ipad_tracemalloc_peak": 14893343,
+   "client_ws_delta": 8192,
+   "bytes_sent": 12548,
+   "bytes_received": 144,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   },
+   "error": null,
+   "time": 1797473338.2870066
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 2.661002200009534,
+   "compute_s": 2.538690300018061,
+   "cpu_s": 2.5,
+   "pc_peak_ws": 44695552,
+   "pc_peak_private": 673554432,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   },
+   "error": null,
+   "time": 1797473340.9502149
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.048408599977847,
+   "compute_s": 1.8216679096221924,
+   "cpu_s": 1.8140138749999999,
+   "ipad_tracemalloc_peak": 14895741,
+   "client_ws_delta": 73728,
+   "bytes_sent": 12548,
+   "bytes_received": 144,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   },
+   "error": null,
+   "time": 1797473343.1418962
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 2.5670291999995243,
+   "compute_s": 2.4461320000118576,
+   "cpu_s": 2.40625,
+   "pc_peak_ws": 44584960,
+   "pc_peak_private": 673423360,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   },
+   "error": null,
+   "time": 1797473345.7107043
+  },
+  {
+   "section": "workloads",
+   "workload": "raster_overlap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.0924762999929953,
+   "compute_s": 1.8167197704315186,
+   "cpu_s": 1.809113583,
+   "ipad_tracemalloc_peak": 14894239,
+   "client_ws_delta": 4096,
+   "bytes_sent": 12548,
+   "bytes_received": 144,
+   "result": {
+    "covered_px": 186866,
+    "overlap_px": 88646,
+    "max_depth": 6,
+    "areas_sha256": "2c4b03fa9cd938a3be31ac126e46f76952d9a1cb3ce9a4682132a9df1ac134e9"
+   },
+   "error": null,
+   "time": 1797473347.9253972
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.650555300002452,
+   "compute_s": 0.5284580000152346,
+   "cpu_s": 0.5,
+   "pc_peak_ws": 61427712,
+   "pc_peak_private": 1325744128,
+   "result": {
+    "mean_d": 0.002494016275614797,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   },
+   "error": null,
+   "time": 1797473348.5770786
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.8195981000026222,
+   "compute_s": 0.4746990203857422,
+   "cpu_s": 0.46730175,
+   "ipad_tracemalloc_peak": 16808900,
+   "client_ws_delta": -376832,
+   "bytes_sent": 11348,
+   "bytes_received": 147,
+   "result": {
+    "mean_d": 0.0024940162756147974,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   },
+   "error": null,
+   "time": 1797473349.4941366
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.6765005000052042,
+   "compute_s": 0.5401830000046175,
+   "cpu_s": 0.515625,
+   "pc_peak_ws": 61415424,
+   "pc_peak_private": 1325768704,
+   "result": {
+    "mean_d": 0.002494016275614797,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   },
+   "error": null,
+   "time": 1797473350.17165
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.7258074999845121,
+   "compute_s": 0.47098588943481445,
+   "cpu_s": 0.460904917,
+   "ipad_tracemalloc_peak": 16808964,
+   "client_ws_delta": 69632,
+   "bytes_sent": 11348,
+   "bytes_received": 147,
+   "result": {
+    "mean_d": 0.0024940162756147974,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   },
+   "error": null,
+   "time": 1797473350.9925911
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.6535094999999274,
+   "compute_s": 0.5229141000017989,
+   "cpu_s": 0.5,
+   "pc_peak_ws": 61587456,
+   "pc_peak_private": 1325903872,
+   "result": {
+    "mean_d": 0.002494016275614797,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   },
+   "error": null,
+   "time": 1797473351.6469424
+  },
+  {
+   "section": "workloads",
+   "workload": "knn",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.7872988000162877,
+   "compute_s": 0.46878790855407715,
+   "cpu_s": 0.46152583300000005,
+   "ipad_tracemalloc_peak": 16808809,
+   "client_ws_delta": 0,
+   "bytes_sent": 11348,
+   "bytes_received": 147,
+   "result": {
+    "mean_d": 0.0024940162756147974,
+    "max_d": 0.007694120384010846,
+    "idx_sha256": "8f800a60bdde2dcc9021714f0e649d31937485bef978c19eb1dc8007df4ed02f"
+   },
+   "error": null,
+   "time": 1797473352.5843132
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.5171409999893513,
+   "compute_s": 0.3911097999953199,
+   "cpu_s": 0.375,
+   "pc_peak_ws": 61927424,
+   "pc_peak_private": 690896896,
+   "result": {
+    "mean": 1.3692738737698749,
+    "ci_low": 1.350404376248206,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   },
+   "error": null,
+   "time": 1797473353.1028612
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.6335550999792758,
+   "compute_s": 0.33186793327331543,
+   "cpu_s": 0.32292158299999996,
+   "ipad_tracemalloc_peak": 33072320,
+   "client_ws_delta": 73728,
+   "bytes_sent": 11552,
+   "bytes_received": 109,
+   "result": {
+    "mean": 1.3692738737698746,
+    "ci_low": 1.3504043762482059,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   },
+   "error": null,
+   "time": 1797473353.8846674
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.5272993999824394,
+   "compute_s": 0.4061072999902535,
+   "cpu_s": 0.390625,
+   "pc_peak_ws": 61829120,
+   "pc_peak_private": 690761728,
+   "result": {
+    "mean": 1.3692738737698749,
+    "ci_low": 1.350404376248206,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   },
+   "error": null,
+   "time": 1797473354.4137504
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.6026917000126559,
+   "compute_s": 0.33110809326171875,
+   "cpu_s": 0.321092625,
+   "ipad_tracemalloc_peak": 33073868,
+   "client_ws_delta": 86016,
+   "bytes_sent": 11552,
+   "bytes_received": 109,
+   "result": {
+    "mean": 1.3692738737698746,
+    "ci_low": 1.3504043762482059,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   },
+   "error": null,
+   "time": 1797473355.1143062
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.50892669998575,
+   "compute_s": 0.38605979998828843,
+   "cpu_s": 0.375,
+   "pc_peak_ws": 61931520,
+   "pc_peak_private": 690843648,
+   "result": {
+    "mean": 1.3692738737698749,
+    "ci_low": 1.350404376248206,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   },
+   "error": null,
+   "time": 1797473355.6250536
+  },
+  {
+   "section": "workloads",
+   "workload": "bootstrap",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.5084664000023622,
+   "compute_s": 0.3295440673828125,
+   "cpu_s": 0.32138491599999996,
+   "ipad_tracemalloc_peak": 33071912,
+   "client_ws_delta": -499712,
+   "bytes_sent": 11552,
+   "bytes_received": 109,
+   "result": {
+    "mean": 1.3692738737698746,
+    "ci_low": 1.3504043762482059,
+    "ci_high": 1.3870098637291666,
+    "resamples": 2000
+   },
+   "error": null,
+   "time": 1797473356.2308617
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.329658600006951,
+   "compute_s": 0.20617839999613352,
+   "cpu_s": 0.21875,
+   "pc_peak_ws": 30162944,
+   "pc_peak_private": 658812928,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   },
+   "error": null,
+   "time": 1797473356.5623412
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.4086276000016369,
+   "compute_s": 0.1358940601348877,
+   "cpu_s": 0.12720312499999997,
+   "ipad_tracemalloc_peak": 969232,
+   "client_ws_delta": 28672,
+   "bytes_sent": 11756,
+   "bytes_received": 117,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   },
+   "error": null,
+   "time": 1797473357.0598614
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.32767430000239983,
+   "compute_s": 0.20580150000751019,
+   "cpu_s": 0.1875,
+   "pc_peak_ws": 30093312,
+   "pc_peak_private": 658698240,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   },
+   "error": null,
+   "time": 1797473357.38882
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.3969758999883197,
+   "compute_s": 0.13497114181518555,
+   "cpu_s": 0.126564333,
+   "ipad_tracemalloc_peak": 968901,
+   "client_ws_delta": 12288,
+   "bytes_sent": 11756,
+   "bytes_received": 117,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   },
+   "error": null,
+   "time": 1797473357.8549578
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.33548689997405745,
+   "compute_s": 0.21616999999969266,
+   "cpu_s": 0.21875,
+   "pc_peak_ws": 30105600,
+   "pc_peak_private": 658706432,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   },
+   "error": null,
+   "time": 1797473358.1920063
+  },
+  {
+   "section": "workloads",
+   "workload": "integer_allocation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.41862440001568757,
+   "compute_s": 0.13406085968017578,
+   "cpu_s": 0.1268885,
+   "ipad_tracemalloc_peak": 969208,
+   "client_ws_delta": 0,
+   "bytes_sent": 11756,
+   "bytes_received": 117,
+   "result": {
+    "reps_ok": 200,
+    "last_sha256": "596f2301e339e10a83b79d2adb704ad8721f828ffe51ec7d397a1ec2bdaf4de2",
+    "last_max": 980
+   },
+   "error": null,
+   "time": 1797473358.698859
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7755312999943271,
+   "compute_s": 0.6358295000100043,
+   "cpu_s": 0.578125,
+   "pc_peak_ws": 62410752,
+   "pc_peak_private": 691195904,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.8766801045,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   },
+   "error": null,
+   "time": 1797473359.4758108
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.284075000003213,
+   "compute_s": 0.9290528297424316,
+   "cpu_s": 0.731930958,
+   "ipad_tracemalloc_peak": 17992003,
+   "client_ws_delta": -65536,
+   "bytes_sent": 11524,
+   "bytes_received": 92,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.876680088,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   },
+   "error": null,
+   "time": 1797473360.8604333
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7678984999947716,
+   "compute_s": 0.6315230999898631,
+   "cpu_s": 0.609375,
+   "pc_peak_ws": 62013440,
+   "pc_peak_private": 690823168,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.8766801045,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   },
+   "error": null,
+   "time": 1797473361.629489
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.8939940000127535,
+   "compute_s": 0.6529181003570557,
+   "cpu_s": 0.638822334,
+   "ipad_tracemalloc_peak": 17992769,
+   "client_ws_delta": 4096,
+   "bytes_sent": 11524,
+   "bytes_received": 92,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.876680088,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   },
+   "error": null,
+   "time": 1797473362.642414
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7507190000033006,
+   "compute_s": 0.6145901999843773,
+   "cpu_s": 0.578125,
+   "pc_peak_ws": 62390272,
+   "pc_peak_private": 691224576,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.8766801045,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   },
+   "error": null,
+   "time": 1797473363.395569
+  },
+  {
+   "section": "workloads",
+   "workload": "routing",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.9084771000198089,
+   "compute_s": 0.6491479873657227,
+   "cpu_s": 0.634887625,
+   "ipad_tracemalloc_peak": 17989943,
+   "client_ws_delta": 126976,
+   "bytes_sent": 11524,
+   "bytes_received": 92,
+   "result": {
+    "nodes": 14400,
+    "total": 3502480.876680088,
+    "far": [
+     119,
+     119
+    ],
+    "far_d": 456.2592125675602
+   },
+   "error": null,
+   "time": 1797473364.4398785
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.41062089998740703,
+   "compute_s": 0.28040200000396,
+   "cpu_s": 0.28125,
+   "pc_peak_ws": 97452032,
+   "pc_peak_private": 726437888,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.02734152325599208,
+    "grad_max": 0.06172301871744232
+   },
+   "error": null,
+   "time": 1797473364.851164
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.46023610001429915,
+   "compute_s": 0.16767287254333496,
+   "cpu_s": 0.159178541,
+   "ipad_tracemalloc_peak": 68139544,
+   "client_ws_delta": 86016,
+   "bytes_sent": 11648,
+   "bytes_received": 101,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.027341523255992085,
+    "grad_max": 0.06172301871744232
+   },
+   "error": null,
+   "time": 1797473365.404583
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.4268058000016026,
+   "compute_s": 0.2902954999881331,
+   "cpu_s": 0.28125,
+   "pc_peak_ws": 97456128,
+   "pc_peak_private": 726417408,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.02734152325599208,
+    "grad_max": 0.06172301871744232
+   },
+   "error": null,
+   "time": 1797473365.832522
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.38618219998897985,
+   "compute_s": 0.15784907341003418,
+   "cpu_s": 0.149106959,
+   "ipad_tracemalloc_peak": 68141863,
+   "client_ws_delta": 12288,
+   "bytes_sent": 11648,
+   "bytes_received": 101,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.027341523255992085,
+    "grad_max": 0.06172301871744232
+   },
+   "error": null,
+   "time": 1797473366.3248653
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.4456687000056263,
+   "compute_s": 0.31632829998852685,
+   "cpu_s": 0.28125,
+   "pc_peak_ws": 97325056,
+   "pc_peak_private": 726298624,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.02734152325599208,
+    "grad_max": 0.06172301871744232
+   },
+   "error": null,
+   "time": 1797473366.7720156
+  },
+  {
+   "section": "workloads",
+   "workload": "image",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.3980998999904841,
+   "compute_s": 0.1676158905029297,
+   "cpu_s": 0.15998050000000003,
+   "ipad_tracemalloc_peak": 68140763,
+   "client_ws_delta": 28672,
+   "bytes_sent": 11648,
+   "bytes_received": 101,
+   "result": {
+    "blur_mean": 0.5002832173450247,
+    "blur_std": 0.027341523255992085,
+    "grad_max": 0.06172301871744232
+   },
+   "error": null,
+   "time": 1797473367.2880363
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.39394919999176636,
+   "compute_s": 0.27194109998526983,
+   "cpu_s": 0.28125,
+   "pc_peak_ws": 173772800,
+   "pc_peak_private": 802840576,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   },
+   "error": null,
+   "time": 1797473367.683041
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.3753689000150189,
+   "compute_s": 0.17245101928710938,
+   "cpu_s": 0.164939625,
+   "ipad_tracemalloc_peak": 144926879,
+   "client_ws_delta": 8192,
+   "bytes_sent": 11520,
+   "bytes_received": 142,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   },
+   "error": null,
+   "time": 1797473368.15781
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.35742169999866746,
+   "compute_s": 0.2393537000170909,
+   "cpu_s": 0.25,
+   "pc_peak_ws": 173862912,
+   "pc_peak_private": 802934784,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   },
+   "error": null,
+   "time": 1797473368.5163333
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.39383169999928214,
+   "compute_s": 0.16123294830322266,
+   "cpu_s": 0.154035208,
+   "ipad_tracemalloc_peak": 144929683,
+   "client_ws_delta": 16384,
+   "bytes_sent": 11520,
+   "bytes_received": 142,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   },
+   "error": null,
+   "time": 1797473369.0451534
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.3790395999967586,
+   "compute_s": 0.25219870000728406,
+   "cpu_s": 0.21875,
+   "pc_peak_ws": 173633536,
+   "pc_peak_private": 802709504,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   },
+   "error": null,
+   "time": 1797473369.4251602
+  },
+  {
+   "section": "workloads",
+   "workload": "aggregation",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.40523689999827184,
+   "compute_s": 0.15994787216186523,
+   "cpu_s": 0.152777708,
+   "ipad_tracemalloc_peak": 144927958,
+   "client_ws_delta": 0,
+   "bytes_sent": 11520,
+   "bytes_received": 142,
+   "result": {
+    "total": 2997724238,
+    "max_group": 7112,
+    "min_count": 512,
+    "sums_sha256": "f97f131f176ae032275d87e9706c50fa03ce48ad2160a777e3843d2c944b1045"
+   },
+   "error": null,
+   "time": 1797473369.9311116
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.3169014000159223,
+   "compute_s": 1.1931384000054095,
+   "cpu_s": 1.171875,
+   "pc_peak_ws": 129327104,
+   "pc_peak_private": 758403072,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473371.2496402
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.2372974999889266,
+   "compute_s": 0.8901009559631348,
+   "cpu_s": 0.882802625,
+   "ipad_tracemalloc_peak": 79694397,
+   "client_ws_delta": -544768,
+   "bytes_sent": 11456,
+   "bytes_received": 41,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473372.588017
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.309300799999619,
+   "compute_s": 1.1875439999857917,
+   "cpu_s": 1.203125,
+   "pc_peak_ws": 129421312,
+   "pc_peak_private": 758439936,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473373.8987553
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.157054600014817,
+   "compute_s": 0.8750460147857666,
+   "cpu_s": 0.8679743329999999,
+   "ipad_tracemalloc_peak": 79694397,
+   "client_ws_delta": 86016,
+   "bytes_sent": 11456,
+   "bytes_received": 41,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473375.1760964
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "pc_process",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.3342766999849118,
+   "compute_s": 1.208293900010176,
+   "cpu_s": 1.203125,
+   "pc_peak_ws": 129277952,
+   "pc_peak_private": 758349824,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473376.5113769
+  },
+  {
+   "section": "workloads",
+   "workload": "mandelbrot",
+   "strategy": "ipad_persistent",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1624377999978606,
+   "compute_s": 0.8827850818634033,
+   "cpu_s": 0.875860541,
+   "ipad_tracemalloc_peak": 79694397,
+   "client_ws_delta": 20480,
+   "bytes_sent": 11456,
+   "bytes_received": 41,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473377.7709546
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.7855935999832582,
+   "call_s": 0.4623334000061732,
+   "pc_peak_ws": 28721152,
+   "pc_peak_private": 16809984,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473378.555629
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 5.03909289999865,
+   "start_s": 1.5125312999880407,
+   "call_s": 0.468804000003729,
+   "pc_peak_ws": 126447616,
+   "pc_peak_private": 103161856,
+   "server_peak_ws": 64954368,
+   "client_peak_ws": 61493248,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473383.595874
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.46479339999496005,
+   "call_s": 0.46479339999496005,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473383.595874
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.4579832000017632,
+   "call_s": 0.4579832000017632,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473383.595874
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.45859029999701306,
+   "call_s": 0.45859029999701306,
+   "server_ws_delta": 4096,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473383.595874
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.8100848000030965,
+   "call_s": 0.4798880999733228,
+   "pc_peak_ws": 28532736,
+   "pc_peak_private": 16330752,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473384.4060688
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 5.210190300014801,
+   "start_s": 1.5334313999919686,
+   "call_s": 0.5245346000010613,
+   "pc_peak_ws": 127373312,
+   "pc_peak_private": 104005632,
+   "server_peak_ws": 65007616,
+   "client_peak_ws": 62365696,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473389.6162062
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.5294212999870069,
+   "call_s": 0.5294212999870069,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473389.6162062
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.4551844999950845,
+   "call_s": 0.4551844999950845,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473389.6162062
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.47927869998966344,
+   "call_s": 0.47927869998966344,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473389.6162062
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.8349640000087675,
+   "call_s": 0.506435400020564,
+   "pc_peak_ws": 28528640,
+   "pc_peak_private": 16670720,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473390.4512265
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 5.287501299986616,
+   "start_s": 1.5962665999832097,
+   "call_s": 0.518551999994088,
+   "pc_peak_ws": 125849600,
+   "pc_peak_private": 102395904,
+   "server_peak_ws": 64503808,
+   "client_peak_ws": 61345792,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473395.7385626
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.4407872000010684,
+   "call_s": 0.4407872000010684,
+   "server_ws_delta": 94208,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473395.7385626
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.45845350000308827,
+   "call_s": 0.45845350000308827,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473395.7395618
+  },
+  {
+   "section": "transport",
+   "workload": "monte_carlo",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.469444200018188,
+   "call_s": 0.469444200018188,
+   "server_ws_delta": 0,
+   "result": {
+    "inside": 6280133,
+    "n": 8000000,
+    "pi": 3.1400665
+   },
+   "time": 1797473395.7395618
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.513124399993103,
+   "call_s": 1.1871479000255931,
+   "pc_peak_ws": 28708864,
+   "pc_peak_private": 16834560,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473397.2522388
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 7.760546500008786,
+   "start_s": 1.5386427999765147,
+   "call_s": 1.1859208000241779,
+   "pc_peak_ws": 124981248,
+   "pc_peak_private": 102064128,
+   "server_peak_ws": 63741952,
+   "client_peak_ws": 61239296,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473405.0127296
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.0910650000150781,
+   "call_s": 1.0910650000150781,
+   "server_ws_delta": 0,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473405.0127296
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1027709000045434,
+   "call_s": 1.1027709000045434,
+   "server_ws_delta": 4096,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473405.0127296
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1039587000268511,
+   "call_s": 1.1039587000268511,
+   "server_ws_delta": 86016,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473405.0127296
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.4683934999920893,
+   "call_s": 1.1438695000251755,
+   "pc_peak_ws": 28389376,
+   "pc_peak_private": 16244736,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473406.4819076
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 7.83030180001515,
+   "start_s": 1.5349789999891073,
+   "call_s": 1.172111899999436,
+   "pc_peak_ws": 125644800,
+   "pc_peak_private": 102699008,
+   "server_peak_ws": 64090112,
+   "client_peak_ws": 61554688,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473414.3115158
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1395660000271164,
+   "call_s": 1.1395660000271164,
+   "server_ws_delta": 0,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473414.3115158
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1253744999994524,
+   "call_s": 1.1253744999994524,
+   "server_ws_delta": 12288,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473414.3115158
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1071878999937326,
+   "call_s": 1.1071878999937326,
+   "server_ws_delta": 0,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473414.3125148
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "direct_relay_cold",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.4555357999925036,
+   "call_s": 1.1409521999885328,
+   "pc_peak_ws": 28491776,
+   "pc_peak_private": 16363520,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473415.7672067
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_cold_first_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 7.791958899993915,
+   "start_s": 1.5131354999903124,
+   "call_s": 1.1787546000268776,
+   "pc_peak_ws": 126234624,
+   "pc_peak_private": 103051264,
+   "server_peak_ws": 64421888,
+   "client_peak_ws": 61812736,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473423.559548
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1471696000080556,
+   "call_s": 1.1471696000080556,
+   "server_ws_delta": 0,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473423.559548
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1579395000007935,
+   "call_s": 1.1579395000007935,
+   "server_ws_delta": 0,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473423.559548
+  },
+  {
+   "section": "transport",
+   "workload": "mandelbrot",
+   "strategy": "mcp_persistent_call",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1129263000038918,
+   "call_s": 1.1129263000038918,
+   "server_ws_delta": 0,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "time": 1797473423.559548
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 2.2282124999910593,
+   "compute_s": 2.095832299994072,
+   "cpu_s": 2.0625,
+   "pc_peak_ws": 30674944,
+   "pc_peak_private": 658829312,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473425.7889538
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 11.274610299995402,
+   "compute_s": 11.008894920349121,
+   "cpu_s": 11.001213292,
+   "ipad_tracemalloc_peak": 1331686,
+   "client_ws_delta": 4096,
+   "bytes_sent": 14964,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473437.189114
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.6030362000165042,
+   "compute_s": 0.482736300007673,
+   "cpu_s": 0.484375,
+   "pc_peak_ws": 85819392,
+   "pc_peak_private": 714653696,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473437.7935798
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.687699000001885,
+   "compute_s": 0.3255290985107422,
+   "cpu_s": 0.3179685,
+   "ipad_tracemalloc_peak": 56460348,
+   "client_ws_delta": 45056,
+   "bytes_sent": 14928,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473438.5844154
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.612494400003925,
+   "compute_s": 0.4909075999748893,
+   "cpu_s": 0.46875,
+   "pc_peak_ws": 34275328,
+   "pc_peak_private": 663105536,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473439.199087
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.6037060999951791,
+   "compute_s": 0.3143908977508545,
+   "cpu_s": 0.307115041,
+   "ipad_tracemalloc_peak": 4658481,
+   "client_ws_delta": 4096,
+   "bytes_sent": 14924,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473439.9035068
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.3771680000063498,
+   "compute_s": 1.2589234999904875,
+   "cpu_s": 1.25,
+   "pc_peak_ws": 129470464,
+   "pc_peak_private": 758525952,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473441.2825558
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1619573000061791,
+   "compute_s": 0.8838949203491211,
+   "cpu_s": 0.876671625,
+   "ipad_tracemalloc_peak": 79694397,
+   "client_ws_delta": 118784,
+   "bytes_sent": 11456,
+   "bytes_received": 41,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473442.580398
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7007077000162099,
+   "compute_s": 0.5717144999944139,
+   "cpu_s": 0.5625,
+   "pc_peak_ws": 31809536,
+   "pc_peak_private": 660848640,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   },
+   "error": null,
+   "time": 1797473443.2820792
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.048602499999106,
+   "compute_s": 0.8720507621765137,
+   "cpu_s": 0.864949542,
+   "ipad_tracemalloc_peak": 1518018,
+   "client_ws_delta": 81920,
+   "bytes_sent": 11456,
+   "bytes_received": 40,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   },
+   "error": null,
+   "time": 1797473444.4065597
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 2.2319213999726344,
+   "compute_s": 2.110327900008997,
+   "cpu_s": 2.03125,
+   "pc_peak_ws": 30650368,
+   "pc_peak_private": 658796544,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473446.640177
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 11.218779099988751,
+   "compute_s": 11.00029706954956,
+   "cpu_s": 10.992963292,
+   "ipad_tracemalloc_peak": 1331561,
+   "client_ws_delta": 90112,
+   "bytes_sent": 14964,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473457.965081
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.5872047999873757,
+   "compute_s": 0.46056350000435486,
+   "cpu_s": 0.4375,
+   "pc_peak_ws": 85819392,
+   "pc_peak_private": 714661888,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473458.5533314
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.6138120999967214,
+   "compute_s": 0.3261711597442627,
+   "cpu_s": 0.319298417,
+   "ipad_tracemalloc_peak": 56457406,
+   "client_ws_delta": 81920,
+   "bytes_sent": 14928,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473459.2952433
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.605720299994573,
+   "compute_s": 0.4813834000087809,
+   "cpu_s": 0.484375,
+   "pc_peak_ws": 34250752,
+   "pc_peak_private": 663072768,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473459.9020922
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.5694606000033673,
+   "compute_s": 0.31491804122924805,
+   "cpu_s": 0.30786395899999996,
+   "ipad_tracemalloc_peak": 4659805,
+   "client_ws_delta": 8192,
+   "bytes_sent": 14924,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473460.5742643
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.3815523000084795,
+   "compute_s": 1.261567900015507,
+   "cpu_s": 1.234375,
+   "pc_peak_ws": 129368064,
+   "pc_peak_private": 758411264,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473461.9569654
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.1380718000000343,
+   "compute_s": 0.886638879776001,
+   "cpu_s": 0.8791,
+   "ipad_tracemalloc_peak": 79694397,
+   "client_ws_delta": 86016,
+   "bytes_sent": 11456,
+   "bytes_received": 41,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473463.1955793
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7271274999948218,
+   "compute_s": 0.6115410999918822,
+   "cpu_s": 0.609375,
+   "pc_peak_ws": 31993856,
+   "pc_peak_private": 661020672,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   },
+   "error": null,
+   "time": 1797473463.9233487
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.104187599994475,
+   "compute_s": 0.8730311393737793,
+   "cpu_s": 0.865775791,
+   "ipad_tracemalloc_peak": 1518018,
+   "client_ws_delta": 24576,
+   "bytes_sent": 11456,
+   "bytes_received": 40,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   },
+   "error": null,
+   "time": 1797473465.1285996
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 2.202894699992612,
+   "compute_s": 2.082647300005192,
+   "cpu_s": 2.03125,
+   "pc_peak_ws": 30724096,
+   "pc_peak_private": 658857984,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473467.3323252
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "original_loops",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 11.127475399989635,
+   "compute_s": 10.902938842773438,
+   "cpu_s": 10.895390333,
+   "ipad_tracemalloc_peak": 1335457,
+   "client_ws_delta": 8192,
+   "bytes_sent": 14964,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473478.5479531
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.6018824999919161,
+   "compute_s": 0.4745905000017956,
+   "cpu_s": 0.46875,
+   "pc_peak_ws": 85798912,
+   "pc_peak_private": 714678272,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473479.1517045
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "optimized_vector",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.5969481999927666,
+   "compute_s": 0.32572007179260254,
+   "cpu_s": 0.318154583,
+   "ipad_tracemalloc_peak": 56458406,
+   "client_ws_delta": 106496,
+   "bytes_sent": 14928,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473479.8235264
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.6123523999995086,
+   "compute_s": 0.4939555999881122,
+   "cpu_s": 0.484375,
+   "pc_peak_ws": 34230272,
+   "pc_peak_private": 663367680,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473480.4377363
+  },
+  {
+   "section": "algorithms",
+   "workload": "turning_clearance_small",
+   "strategy": "chunked_vector",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 0.481843800022034,
+   "compute_s": 0.31442713737487793,
+   "cpu_s": 0.307591458,
+   "ipad_tracemalloc_peak": 4657502,
+   "client_ws_delta": 12288,
+   "bytes_sent": 14924,
+   "bytes_received": 121,
+   "result": {
+    "poses": 361,
+    "edges": 600,
+    "min_clearance": 0.5367514415689335,
+    "argmin_pose": 14,
+    "below_margin": 0,
+    "borderline": 0
+   },
+   "error": null,
+   "time": 1797473481.0586987
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.3577370000130031,
+   "compute_s": 1.2356865999754518,
+   "cpu_s": 1.234375,
+   "pc_peak_ws": 129196032,
+   "pc_peak_private": 758251520,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473482.4183073
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "whole_grid",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.194190099980915,
+   "compute_s": 0.8806581497192383,
+   "cpu_s": 0.8733848750000001,
+   "ipad_tracemalloc_peak": 79694397,
+   "client_ws_delta": 90112,
+   "bytes_sent": 11456,
+   "bytes_received": 41,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 912
+   },
+   "error": null,
+   "time": 1797473483.6855133
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 0.7466923999891151,
+   "compute_s": 0.6288431000139099,
+   "cpu_s": 0.59375,
+   "pc_peak_ws": 31760384,
+   "pc_peak_private": 660770816,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   },
+   "error": null,
+   "time": 1797473484.4332232
+  },
+  {
+   "section": "algorithms",
+   "workload": "mandelbrot",
+   "strategy": "chunked_16_rows",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 1.084010099992156,
+   "compute_s": 0.8723888397216797,
+   "cpu_s": 0.864875292,
+   "ipad_tracemalloc_peak": 1518018,
+   "client_ws_delta": 0,
+   "bytes_sent": 11456,
+   "bytes_received": 40,
+   "result": {
+    "count": 296460,
+    "rows_per_chunk": 16
+   },
+   "error": null,
+   "time": 1797473485.6270862
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "pc_only",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.6181,
+   "busy_s": {
+    "pc": 3.1879,
+    "ipad": 0.0
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473487.2838671
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "ipad_only",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.7053,
+   "busy_s": {
+    "pc": 0.0,
+    "ipad": 2.6756
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473490.047423
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "hybrid_50_50",
+   "device": "ipad+pc",
+   "outcome": "completed",
+   "wall_s": 1.4626,
+   "busy_s": {
+    "pc": 1.5224,
+    "ipad": 1.438
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473491.585965
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "pc_only",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.5528,
+   "busy_s": {
+    "pc": 3.0749,
+    "ipad": 0.0
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473493.2231493
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "ipad_only",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.6097,
+   "busy_s": {
+    "pc": 0.0,
+    "ipad": 2.5929
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473495.9033628
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "hybrid_50_50",
+   "device": "ipad+pc",
+   "outcome": "completed",
+   "wall_s": 1.347,
+   "busy_s": {
+    "pc": 1.5755,
+    "ipad": 1.3154
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473497.3216302
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "pc_only",
+   "device": "pc",
+   "outcome": "completed",
+   "wall_s": 1.5872,
+   "busy_s": {
+    "pc": 3.1298,
+    "ipad": 0.0
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473498.9791229
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "ipad_only",
+   "device": "ipad",
+   "outcome": "completed",
+   "wall_s": 2.6434,
+   "busy_s": {
+    "pc": 0.0,
+    "ipad": 2.6135
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473501.6770191
+  },
+  {
+   "section": "hybrid",
+   "workload": "monte_carlo_40_chunks",
+   "strategy": "hybrid_50_50",
+   "device": "ipad+pc",
+   "outcome": "completed",
+   "wall_s": 1.2804,
+   "busy_s": {
+    "pc": 1.5347,
+    "ipad": 1.2587
+   },
+   "result": {
+    "inside": 6284368,
+    "n": 8000000
+   },
+   "digest": "c07487020fc9f7f7d9ca06fae6c491c79bae2011a25b965b5c74e661bba0710a",
+   "time": 1797473502.9961169
+  }
+ ]
+}
