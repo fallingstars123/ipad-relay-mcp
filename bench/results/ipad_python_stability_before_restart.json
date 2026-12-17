@@ -1,0 +1,318 @@
+{
+ "date": "2026-12-16 21:41",
+ "count": 40,
+ "failures": 13,
+ "failed_indices": [
+  1,
+  4,
+  7,
+  10,
+  13,
+  16,
+  19,
+  22,
+  25,
+  28,
+  31,
+  34,
+  37
+ ],
+ "gaps_between_failures": [
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3
+ ],
+ "median_s": 0.073,
+ "max_s": 0.292,
+ "calls": [
+  {
+   "i": 0,
+   "ok": true,
+   "status": 0,
+   "s": 0.292,
+   "silent": false
+  },
+  {
+   "i": 1,
+   "ok": false,
+   "status": 1,
+   "s": 0.057,
+   "silent": true
+  },
+  {
+   "i": 2,
+   "ok": true,
+   "status": 0,
+   "s": 0.076,
+   "silent": false
+  },
+  {
+   "i": 3,
+   "ok": true,
+   "status": 0,
+   "s": 0.087,
+   "silent": false
+  },
+  {
+   "i": 4,
+   "ok": false,
+   "status": 1,
+   "s": 0.054,
+   "silent": true
+  },
+  {
+   "i": 5,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  },
+  {
+   "i": 6,
+   "ok": true,
+   "status": 0,
+   "s": 0.093,
+   "silent": false
+  },
+  {
+   "i": 7,
+   "ok": false,
+   "status": 1,
+   "s": 0.047,
+   "silent": true
+  },
+  {
+   "i": 8,
+   "ok": true,
+   "status": 0,
+   "s": 0.072,
+   "silent": false
+  },
+  {
+   "i": 9,
+   "ok": true,
+   "status": 0,
+   "s": 0.08,
+   "silent": false
+  },
+  {
+   "i": 10,
+   "ok": false,
+   "status": 1,
+   "s": 0.049,
+   "silent": true
+  },
+  {
+   "i": 11,
+   "ok": true,
+   "status": 0,
+   "s": 0.074,
+   "silent": false
+  },
+  {
+   "i": 12,
+   "ok": true,
+   "status": 0,
+   "s": 0.07,
+   "silent": false
+  },
+  {
+   "i": 13,
+   "ok": false,
+   "status": 1,
+   "s": 0.05,
+   "silent": true
+  },
+  {
+   "i": 14,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  },
+  {
+   "i": 15,
+   "ok": true,
+   "status": 0,
+   "s": 0.071,
+   "silent": false
+  },
+  {
+   "i": 16,
+   "ok": false,
+   "status": 1,
+   "s": 0.05,
+   "silent": true
+  },
+  {
+   "i": 17,
+   "ok": true,
+   "status": 0,
+   "s": 0.08,
+   "silent": false
+  },
+  {
+   "i": 18,
+   "ok": true,
+   "status": 0,
+   "s": 0.069,
+   "silent": false
+  },
+  {
+   "i": 19,
+   "ok": false,
+   "status": 1,
+   "s": 0.051,
+   "silent": true
+  },
+  {
+   "i": 20,
+   "ok": true,
+   "status": 0,
+   "s": 0.074,
+   "silent": false
+  },
+  {
+   "i": 21,
+   "ok": true,
+   "status": 0,
+   "s": 0.072,
+   "silent": false
+  },
+  {
+   "i": 22,
+   "ok": false,
+   "status": 1,
+   "s": 0.053,
+   "silent": true
+  },
+  {
+   "i": 23,
+   "ok": true,
+   "status": 0,
+   "s": 0.075,
+   "silent": false
+  },
+  {
+   "i": 24,
+   "ok": true,
+   "status": 0,
+   "s": 0.071,
+   "silent": false
+  },
+  {
+   "i": 25,
+   "ok": false,
+   "status": 1,
+   "s": 0.049,
+   "silent": true
+  },
+  {
+   "i": 26,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  },
+  {
+   "i": 27,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  },
+  {
+   "i": 28,
+   "ok": false,
+   "status": 1,
+   "s": 0.06,
+   "silent": true
+  },
+  {
+   "i": 29,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  },
+  {
+   "i": 30,
+   "ok": true,
+   "status": 0,
+   "s": 0.084,
+   "silent": false
+  },
+  {
+   "i": 31,
+   "ok": false,
+   "status": 1,
+   "s": 0.048,
+   "silent": true
+  },
+  {
+   "i": 32,
+   "ok": true,
+   "status": 0,
+   "s": 0.079,
+   "silent": false
+  },
+  {
+   "i": 33,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  },
+  {
+   "i": 34,
+   "ok": false,
+   "status": 1,
+   "s": 0.049,
+   "silent": true
+  },
+  {
+   "i": 35,
+   "ok": true,
+   "status": 0,
+   "s": 0.102,
+   "silent": false
+  },
+  {
+   "i": 36,
+   "ok": true,
+   "status": 0,
+   "s": 0.071,
+   "silent": false
+  },
+  {
+   "i": 37,
+   "ok": false,
+   "status": 1,
+   "s": 0.053,
+   "silent": true
+  },
+  {
+   "i": 38,
+   "ok": true,
+   "status": 0,
+   "s": 0.075,
+   "silent": false
+  },
+  {
+   "i": 39,
+   "ok": true,
+   "status": 0,
+   "s": 0.073,
+   "silent": false
+  }
+ ]
+}

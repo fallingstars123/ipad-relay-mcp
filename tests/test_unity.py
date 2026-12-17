@@ -342,7 +342,7 @@ class AdmissionTests(EnvCase):
         self.assertTrue(ok["ok"], ok["reasons"])
         names = [c["check"] for c in ok["checks"]]
         for n in ("one build at a time", "memory pressure below HIGH", "memory use not rising fast",
-                  "physical memory after the build's expected peak", "commit headroom", "not paging heavily"):
+                  "physical memory after the build's expected private peak", "commit headroom", "not paging heavily"):
             self.assertIn(n, names)
 
     def test_paging_trend_and_open_project_wait(self):
@@ -472,6 +472,62 @@ class OrchestratorTests(EnvCase):
         status = orch.status()
         self.assertEqual(len(status), 2)
 
+    def _keep_copy_job(self, script_body):
+        win = self.project("Win")
+        out = win / "Build" / "Windows"
+        out.mkdir(parents=True)
+        (out / "Game.exe").write_bytes(b"old build")
+        editor = self.root / "Editor" / "Unity.exe"
+        editor.parent.mkdir()
+        editor.write_bytes(b"MZ stand-in")
+        f = self.root / "home" / "unity_workspaces.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"workspaces": {"win": {
+            "project": str(win), "target": "win64", "editor": str(editor),
+            "execute_method": "Game.DemoBuild.BuildBatch", "output": "Build/Windows"}}}), encoding="utf-8")
+        spec = ub.plan(workspace="win", existing_output="keep_copy", log_file=str(self.root / "w.log"))
+        script = self.root / "fake_unity.py"
+        script.write_text(script_body, encoding="utf-8")
+        spec["args"] = [sys.executable, str(script), str(out)]
+        orch = ub.Orchestrator(self.stub(), None, poll_s=0.1)
+        orch.MUTEX = "Local\\ipad-relay-unity-build-test3-" + str(os.getpid()) + str(time.time())
+        return orch, spec, out
+
+    def _finish(self, job):
+        end = time.time() + 30
+        while time.time() < end and job["state"] not in ("succeeded", "failed", "not started"):
+            time.sleep(0.1)
+        time.sleep(0.3)  # _restore_output and _save run right after the state changes
+
+    def test_keep_copy_is_put_back_when_the_build_fails(self):
+        orch, spec, out = self._keep_copy_job(
+            "import os, sys\nout = sys.argv[1]\nos.makedirs(out, exist_ok=True)\n"
+            "open(os.path.join(out, 'partial.dll'), 'wb').write(b'half')\nsys.exit(3)\n")
+        job = orch.submit(spec, max_wait_s=30)
+        self._finish(job)
+        self.assertEqual(job["state"], "failed")
+        self.assertEqual((out / "Game.exe").read_bytes(), b"old build")  # previous output back in place
+        failed = Path(job["output_restored"]["failed_output_kept_as"])
+        self.assertEqual((failed / "partial.dll").read_bytes(), b"half")  # what the failed build wrote is kept
+        self.assertFalse(Path(job["output_kept_as"]).exists())
+
+    def test_keep_copy_is_put_back_when_unity_cannot_start_or_writes_nothing(self):
+        orch, spec, out = self._keep_copy_job("import sys\nsys.exit(0)\n")  # exit 0, no output
+        job = orch.submit(spec, max_wait_s=30)
+        self._finish(job)
+        self.assertEqual(job["state"], "failed")
+        self.assertIn("no files", job["reasons"][0])
+        self.assertEqual((out / "Game.exe").read_bytes(), b"old build")
+        self.assertIsNone(job["output_restored"]["failed_output_kept_as"])
+        spec2 = dict(spec, args=[str(self.root / "missing" / "Unity.exe")])
+        spec2["output"] = dict(spec["output"])
+        job = orch.submit(spec2, max_wait_s=30)
+        self._finish(job)
+        self.assertEqual(job["state"], "failed")
+        self.assertIn("could not be started", job["reasons"][0])
+        self.assertEqual((out / "Game.exe").read_bytes(), b"old build")
+        self.assertIn("output_restored", job)
+
     def test_waits_for_memory_and_gives_up_without_killing(self):
         p = self.project()
         os.environ["IPAD_RELAY_UNITY_PROJECTS"] = str(p)
@@ -495,6 +551,75 @@ class OrchestratorTests(EnvCase):
         self.assertEqual(job["state"], "not started")
         self.assertTrue(any("commit headroom" in r for r in job["reasons"]))
         self.assertNotIn("pid", job)
+
+
+class BalancedAdmissionTests(EnvCase):
+    """Resident (working-set) demand versus private memory and commit."""
+
+    def test_summary_reports_resident_peak_and_drawdown(self):
+        rows = [dict(r, tree_private_ws=r["tree_private"] // 2) for r in samples()]
+        s = ub.summarize(rows)
+        self.assertEqual(s["peak_tree_resident_bytes"], (8 * GiB + 7 * MiB) // 2)
+        self.assertEqual(s["resident_source"], "private working set")
+        self.assertEqual(s["max_physical_drawdown_bytes"], s["available_at_start_bytes"] - s["min_available_bytes"])
+
+    def test_estimate_resident_from_evidence_or_assumed_equal(self):
+        p = self.project()
+        ev = {"peak_tree_private_mib": 7911, "peak_resident_mib": 4028, "coverage": "partial", "note": "x"}
+        est = ub.estimate(p, "webgl", ev)
+        self.assertEqual(est["resident_bytes"], int(4028 * MiB * 1.15))
+        self.assertEqual(est["resident_source"], "workspace evidence")
+        bare = ub.estimate(p, "webgl", {"peak_tree_private_mib": 7911, "coverage": "partial"})
+        self.assertEqual(bare["resident_bytes"], bare["peak_bytes"])  # never lower without a measurement
+        self.assertEqual(bare["resident_source"], "not measured")
+
+    def test_balanced_uses_resident_only_when_calibrated(self):
+        cfg = ub.machine_profile("16gb-balanced")
+        self.assertEqual((cfg["reserve_mib"], cfg["commit_reserve_mib"]), (1536, 2048))
+        mem = {"physical_available": 6 * GiB, "commit_headroom": 14 * GiB}
+        private = 9 * GiB
+        calibrated = {"bytes": 4 * GiB, "source": "workspace evidence", "floor_breaches": 0}
+        d = ub.admission([], mem, {"level": "MODERATE"}, private, cfg, resident=calibrated)
+        self.assertTrue(d["ok"], d["reasons"])
+        self.assertEqual(d["physical_basis"], "resident")
+        self.assertEqual(d["expected_private_mib"], 9 * 1024)
+        # the conservative profile still waits in the same state
+        self.assertFalse(ub.admission([], mem, {"level": "MODERATE"}, private, ub.machine_profile("16gb"),
+                                      resident=calibrated)["ok"])
+        # commit is never relaxed: the full private peak plus 2 GiB must fit
+        tight = dict(mem, commit_headroom=10 * GiB)
+        d = ub.admission([], tight, {"level": "MODERATE"}, private, cfg, resident=calibrated)
+        self.assertIn("commit headroom", [c["check"] for c in d["checks"] if not c["ok"]])
+        # no resident measurement, or a breached floor: back to the private check
+        for r in ({"bytes": private, "source": "not measured", "floor_breaches": 0},
+                  dict(calibrated, floor_breaches=1)):
+            d = ub.admission([], mem, {"level": "MODERATE"}, private, cfg, resident=r)
+            self.assertFalse(d["ok"])
+            self.assertEqual(d["physical_basis"], "private")
+            self.assertTrue(d["physical_basis_note"])
+
+    def test_floor_breach_in_history_disables_balanced(self):
+        p = self.project()
+        d = Path(os.environ["IPAD_RELAY_HOME"]) / "unity-builds"
+        d.mkdir(parents=True)
+        (d / "a.json").write_text(json.dumps({"project": str(p), "target": "webgl", "state": "succeeded",
+                                              "profile": {"peak_tree_private_bytes": 8 * GiB,
+                                                          "peak_tree_resident_bytes": 5 * GiB,
+                                                          "physical_floor_breached": True}}), encoding="utf-8")
+        est = ub.estimate(p, "webgl")
+        self.assertEqual(est["resident_source"], "history")
+        self.assertEqual(est["floor_breaches"], 1)
+        self.assertEqual(ub.resident_of(est)["floor_breaches"], 1)
+
+    def test_resident_evidence_is_validated(self):
+        f = self.root / "home" / "unity_workspaces.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        p = self.project()
+        f.write_text(json.dumps({"workspaces": {"w": {
+            "project": str(p), "target": "webgl", "execute_method": "A.B",
+            "evidence": {"peak_tree_private_mib": 100, "peak_resident_mib": 200}}}}), encoding="utf-8")
+        with self.assertRaisesRegex(Exception, "peak_resident_mib"):
+            ub.plan(workspace="w")
 
 
 class AssetTests(EnvCase):

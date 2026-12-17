@@ -310,6 +310,22 @@ def _merge_stages(stages):
 
 
 # ------------------------------------------------------------------ memory profiling
+def resident_of(est):
+    """The resident part of an estimate, in the form admission() takes."""
+    return {"bytes": est.get("resident_bytes"), "source": est.get("resident_source"),
+            "floor_breaches": est.get("floor_breaches", 0)}
+
+
+def _remove_empty_tree(folder):
+    """Remove a folder that holds only empty folders; raise OSError if any file is found."""
+    for d in sorted((p for p in Path(folder).rglob("*")), key=lambda p: -len(p.parts)):
+        if d.is_dir():
+            d.rmdir()
+        else:
+            raise OSError(f"{d} is a file")
+    Path(folder).rmdir()
+
+
 class Profiler:
     """Samples one Unity build tree until it exits (or max_seconds). Read-only."""
 
@@ -467,9 +483,19 @@ def summarize(samples, log_lines=(), log_times=()):
                    for k, v in per_stage.items()},
         "timeline": [{"stage": st["stage"], "seconds": round(st["end"] - st["start"], 1),
                       "peak_tree_private_mib": round(st["peak_tree_private"] / MiB)} for st in stages][:200],
-        "measures": "tree_private = sum of PrivateUsage over the build's process tree (no shared pages, may "
-                    "include paged-out memory); system_used = total - available physical memory.",
+        "measures": "tree_private = sum of PrivateUsage over the build's process tree (commit charge: no "
+                    "shared pages, includes paged-out and compressed memory); tree_resident = the tree's private "
+                    "working set (resident in RAM), or its whole working set where the private one is not "
+                    "available; system_used = total - available physical memory.",
     }
+    resident = [(s.get("tree_private_ws") if s.get("tree_private_ws") else s.get("tree_ws"), s) for s in samples]
+    resident = [(r, s) for r, s in resident if r is not None]
+    if resident:
+        r, s = max(resident, key=lambda x: x[0])
+        out["peak_tree_resident_bytes"], out["peak_tree_resident_stage"] = r, s["stage"]
+        out["resident_source"] = "private working set" if samples[0].get("tree_private_ws") else "working set"
+    out["available_at_start_bytes"] = samples[0]["available"]
+    out["max_physical_drawdown_bytes"] = max(0, samples[0]["available"] - out["min_available_bytes"])
     largest, concurrent = {}, {}
     for s in samples:
         for role, agg in s["by_role"].items():
@@ -759,6 +785,29 @@ def history_peak(project, target, home=None):
     return (statistics.median(peaks), "history", len(peaks), max(peaks)) if peaks else None
 
 
+def history_resident(project, target, home=None):
+    """Resident (working-set) evidence from earlier profiled builds of this project and target:
+    {"largest": bytes or None, "runs": n, "floor_breaches": n}. A breach is a balanced-profile build
+    during which available memory fell below that profile's floor."""
+    d = Path(home or relay_config.home()) / "unity-builds"
+    largest, runs, breaches = None, 0, 0
+    for f in d.glob("*.json") if d.exists() else ():
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if data.get("project") != str(project) or data.get("target") != target:
+            continue
+        prof = data.get("profile") or {}
+        if prof.get("physical_floor_breached"):
+            breaches += 1
+        r = prof.get("peak_tree_resident_bytes")
+        if r and data.get("state") != "failed" and prof.get("complete", True):
+            runs += 1
+            largest = r if largest is None else max(largest, r)
+    return {"largest": largest, "runs": runs, "floor_breaches": breaches}
+
+
 # Assumptions until a build of the project has been measured. WebGL: one measured build of a
 # mid-size URP project peaked at 7.7 GiB (wasm-opt 3.9 GiB + Editor 3.3 GiB), so 8 GiB.
 DEFAULT_PEAK = {"webgl": 8 * GiB, "win64": 4 * GiB}
@@ -770,6 +819,28 @@ def estimate(project, target, evidence=None, home=None):
     """Expected peak private memory of the build's process tree, and where the number comes from.
     Order: this server's own profiles of the project (largest + 10 %), then measured evidence from
     the workspace (+10 %, or +15 % when it did not cover every stage), then DEFAULT_PEAK."""
+    est = _estimate_private(project, target, evidence, home)
+    res = history_resident(project, target, home)
+    est["floor_breaches"] = res["floor_breaches"]
+    if res["largest"]:
+        est.update(resident_bytes=int(res["largest"] * (1 + HISTORY_MARGIN)), resident_source="history",
+                   resident_basis=f"largest resident peak of {res['runs']} profiled build(s) "
+                                  f"{res['largest'] / MiB:.0f} MiB + {HISTORY_MARGIN:.0%}")
+    elif evidence and evidence.get("peak_resident_mib"):
+        partial = evidence.get("coverage") == "partial"
+        margin = PARTIAL_EVIDENCE_MARGIN if partial else HISTORY_MARGIN
+        est.update(resident_bytes=int(float(evidence["peak_resident_mib"]) * MiB * (1 + margin)),
+                   resident_source="workspace evidence",
+                   resident_basis=f"measured resident {float(evidence['peak_resident_mib']):.0f} MiB + {margin:.0%}"
+                                  + (" (partial: " + (evidence.get("resident_note") or evidence.get("note") or "")
+                                     + ")" if partial else ""))
+    else:
+        est.update(resident_bytes=est["peak_bytes"], resident_source="not measured",
+                   resident_basis="no resident measurement: assumed equal to the private estimate")
+    return est
+
+
+def _estimate_private(project, target, evidence=None, home=None):
     hist = history_peak(project, target, home)
     if hist:
         median, _, runs, largest = hist
@@ -789,7 +860,7 @@ def estimate(project, target, evidence=None, home=None):
             "basis": "no measurement of this project yet"}
 
 
-MACHINE_PROFILES = {
+MACHINE_PROFILES = {  # physical_basis: which expected peak must fit in available RAM
     "standard": {
         "reserve_mib": 1024, "commit_reserve_mib": 1024, "max_rising_points_per_min": None,
         "paging_pages_per_s": None, "cooldown_s": 0, "job_worker_count": None, "bee_build_threads": None,
@@ -803,7 +874,18 @@ MACHINE_PROFILES = {
                  "no start while memory use is rising or the system is paging heavily, 60 s between builds, "
                  "Unity job workers 4, Bee build threads 8 (experimental; caps how many compilers run at once), "
                  "and heavy local tasks of this server paused during the build's memory-heavy stages."},
+    "16gb-balanced": {"_from": "16gb", "physical_basis": "resident", "reserve_mib": 1536,
+                      "about": "Like 16gb, but RAM is checked against the build's expected resident (working-set) "
+                               "peak instead of its private memory, which includes memory Windows keeps paged "
+                               "out or compressed. Commit headroom is still checked against the full private "
+                               "peak plus 2 GiB. Used only with a resident measurement of this project; without "
+                               "one, or after a balanced build fell below its 1.5 GiB floor, it checks like 16gb."}
 }
+
+
+for _name, _p in list(MACHINE_PROFILES.items()):
+    if "_from" in _p:
+        MACHINE_PROFILES[_name] = dict(MACHINE_PROFILES[_p["_from"]], **{k: v for k, v in _p.items() if k != "_from"})
 
 
 def machine_profile(name=None, reserve_mib=None):
@@ -821,7 +903,7 @@ def machine_profile(name=None, reserve_mib=None):
 
 
 def admission(builds, mem, pressure_state, estimate_bytes, profile=None, paging=None, project=None,
-              allow_concurrent=False):
+              allow_concurrent=False, resident=None):
     """Can a new build start now? Every check is reported, passed or not. Never stops anything.
 
     Physical memory: the build is expected to add `estimate_bytes` of private memory; it may start
@@ -855,11 +937,23 @@ def admission(builds, mem, pressure_state, estimate_bytes, profile=None, paging=
               f"<= {cfg['max_rising_points_per_min']} points/min",
               f"memory load is rising {rising} points per minute")
     avail = mem.get("physical_available", 0)
-    after = avail - estimate_bytes
-    check("physical memory after the build's expected peak", after >= reserve, round(after / MiB),
+    demand, basis, basis_note = estimate_bytes, "private", None
+    if cfg.get("physical_basis") == "resident":
+        r = resident or {}
+        if not r.get("bytes") or r.get("source") == "not measured":
+            basis_note = ("balanced profile not calibrated for this project (no resident measurement): RAM is "
+                          "checked against the private estimate, as in 16gb")
+        elif r.get("floor_breaches"):
+            basis_note = (f"a previous balanced build fell below the {cfg['reserve_mib']} MiB floor: RAM is checked "
+                          "against the private estimate again")
+        else:
+            demand, basis = r["bytes"], "resident"
+    after = avail - demand
+    label = "resident (working-set)" if basis == "resident" else "private"
+    check(f"physical memory after the build's expected {label} peak", after >= reserve, round(after / MiB),
           f">= {cfg['reserve_mib']} MiB",
           f"{avail / GiB:.1f} GiB physical memory is available; the build is expected to need "
-          f"{estimate_bytes / GiB:.1f} GiB more, which would leave {after / GiB:.1f} GiB, less than the "
+          f"{demand / GiB:.1f} GiB more ({label}), which would leave {after / GiB:.1f} GiB, less than the "
           f"{reserve / GiB:.1f} GiB reserve (free {max(0.0, (reserve - after) / GiB):.1f} GiB, your choice how)")
     headroom = mem.get("commit_headroom", 0)
     check("commit headroom", headroom >= estimate_bytes + creserve, round(headroom / MiB),
@@ -875,7 +969,10 @@ def admission(builds, mem, pressure_state, estimate_bytes, profile=None, paging=
               "is available", f"the system is reading {paging:.0f} pages/s from disk while only "
               f"{avail / GiB:.1f} GiB is available")
     return {"ok": not reasons, "reasons": reasons, "checks": checks,
-            "expected_additional_mib": round(estimate_bytes / MiB), "projected_available_mib": round(after / MiB),
+            "expected_additional_mib": round(demand / MiB), "projected_available_mib": round(after / MiB),
+            "expected_private_mib": round(estimate_bytes / MiB),
+            "expected_resident_mib": round(((resident or {}).get("bytes") or estimate_bytes) / MiB),
+            "physical_basis": basis, "physical_basis_note": basis_note,
             "machine_profile": cfg.get("name", "standard")}
 
 
@@ -925,7 +1022,7 @@ def bee_phases(project, since, until=None):
     groups = {}
     for f in sorted(bee.glob("backend*.traceevents")) if bee.exists() else ():
         try:
-            if f.stat().st_mtime < since:
+            if f.stat().st_mtime < since - 2:  # file times can lag the clock slightly; events are filtered below
                 continue
             text = f.read_text(encoding="utf-8", errors="replace").strip()
             events = json.loads("[" + text.lstrip("[").rstrip(",\n ]") + "]")
@@ -1074,6 +1171,35 @@ class Orchestrator:
             job["output_kept_as"] = str(kept)
         return True
 
+    def _restore_output(self, job):
+        """After a failed build, put the output that keep_copy moved aside back in place. Whatever the
+        failed build wrote is kept too, in <folder>.failed-<time>. Nothing is deleted except an empty
+        folder."""
+        kept = job.get("output_kept_as")
+        if not kept or not Path(kept).exists():
+            return
+        folder = Path(job["spec"]["output"]["folder"])
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        failed_as = None
+        for attempt in range(10):  # a virus scanner or a closing Unity may hold a file for a moment
+            try:
+                if folder.exists():
+                    if has_files(folder):
+                        failed_as = folder.with_name(folder.name + ".failed-" + stamp)
+                        os.replace(folder, failed_as)
+                    else:
+                        _remove_empty_tree(folder)
+                os.replace(kept, folder)
+                job["output_restored"] = {"restored": str(folder), "from": kept,
+                                          "failed_output_kept_as": str(failed_as) if failed_as else None}
+                return
+            except OSError as exc:
+                if attempt == 9:
+                    job["output_restore_error"] = (f"the previous output is still in {kept} and could not be put "
+                                                   f"back ({exc}); nothing was deleted")
+                    return
+                time.sleep(1.0)
+
     def _run(self, job):
         spec, cfg = job["spec"], job["machine_profile"]
         k32, mutex = self._mutex()
@@ -1096,7 +1222,8 @@ class Orchestrator:
                     state = self.pressure.update(mem) if self.pressure else None
                     paging = paging_rate(self.winmon) if cfg.get("paging_pages_per_s") is not None else None
                     decision = admission(scan(self.winmon), mem, state, est["peak_bytes"], cfg, paging,
-                                         spec["project"], allow_concurrent=job["allow_concurrent"])
+                                         spec["project"], allow_concurrent=job["allow_concurrent"],
+                                         resident=resident_of(est))
                     job["reasons"], job["admission"] = decision["reasons"], decision
                     if decision["ok"]:
                         break
@@ -1111,8 +1238,15 @@ class Orchestrator:
                 job["started"] = time.time()
                 Path(spec["log_file"]).parent.mkdir(parents=True, exist_ok=True)
                 env = dict(os.environ, **spec.get("env", {}))
-                proc = subprocess.Popen(spec["args"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL, env=env)
+                try:
+                    proc = subprocess.Popen(spec["args"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                            stderr=subprocess.DEVNULL, env=env)
+                except OSError as exc:
+                    job.update(state="failed", reasons=[f"Unity could not be started: {exc}"],
+                               finished=time.time())
+                    self._restore_output(job)
+                    self._save(job)
+                    return
                 job["pid"] = proc.pid
                 profiler = Profiler(self.winmon, proc.pid, interval=1.0, log_path=spec["log_file"])
                 job["profiler"] = profiler
@@ -1120,6 +1254,12 @@ class Orchestrator:
                 job["exit_code"] = proc.wait()
                 job["finished"] = self.last_finished = time.time()
                 job["state"] = "succeeded" if job["exit_code"] == 0 else "failed"
+                out = spec.get("output")
+                if job["state"] == "succeeded" and out and not has_files(Path(out["folder"])):
+                    job["state"] = "failed"  # Unity can exit 0 when the build method only logged an error
+                    job["reasons"] = ["Unity exited with code 0 but the output folder has no files"]
+                if job["state"] == "failed":
+                    self._restore_output(job)
                 try:
                     lines = Path(spec["log_file"]).read_text(encoding="utf-8", errors="replace").splitlines()
                     profile["log"] = analyze_log(lines, None)
@@ -1130,6 +1270,9 @@ class Orchestrator:
                     profile["bee_phases"] = {k: {kk: vv for kk, vv in v.items() if kk not in ("start", "end")}
                                              for k, v in phase_memory(phases, profiler.samples).items()}
                 profile["complete"] = True
+                if cfg.get("physical_basis") == "resident" and job.get("admission", {}).get("physical_basis") \
+                        == "resident":
+                    profile["physical_floor_breached"] = profile.get("min_available_bytes", 0) < cfg["reserve_mib"] * MiB
                 job["profile"] = profile
                 self._save(job)
             finally:
@@ -1141,7 +1284,8 @@ class Orchestrator:
         d = relay_config.home() / "unity-builds"
         d.mkdir(parents=True, exist_ok=True)
         data = {k: job[k] for k in ("id", "state", "submitted", "started", "finished", "exit_code", "estimate",
-                                    "admission", "output_kept_as") if k in job}
+                                    "admission", "output_kept_as", "output_restored", "output_restore_error")
+                 if k in job}
         data.update(project=job["spec"]["project"], target=job["spec"]["target"],
                     workspace=job["spec"].get("workspace"), env=job["spec"].get("env"),
                     machine_profile=job["machine_profile"].get("name"),
@@ -1152,7 +1296,7 @@ class Orchestrator:
         out = []
         for job in self.jobs.values():
             row = {k: job.get(k) for k in ("id", "state", "reasons", "submitted", "started", "finished", "exit_code",
-                                           "pid", "output_kept_as")}
+                                           "pid", "output_kept_as", "output_restored", "output_restore_error")}
             est = job.get("estimate")
             row["estimate"] = {"peak_mib": round(est["peak_bytes"] / MiB), "source": est["source"],
                                "basis": est["basis"]} if est else None

@@ -886,7 +886,13 @@ def _expected_behavior(spec, decision, cfg, est):
         out.append("While it compiles C++, links or runs wasm-opt, this server's heavy local tasks wait.")
     out.append("It is profiled every second (process tree, available memory, commit, paging every 5 s) and the "
                "Bee trace gives exact phase times; the profile becomes the next estimate.")
-    out.append(f"Expected peak {est['peak_bytes'] / 2**20:.0f} MiB ({est['basis']}).")
+    out.append(f"Expected peak private memory {est['peak_bytes'] / 2**20:.0f} MiB ({est['basis']}); expected "
+               f"resident peak {est['resident_bytes'] / 2**20:.0f} MiB ({est['resident_basis']}).")
+    if decision.get("physical_basis_note"):
+        out.append(decision["physical_basis_note"] + ".")
+    if spec.get("output") and spec["output"].get("policy") == "keep_copy":
+        out.append("If Unity cannot start, fails, or exits without writing output, the moved-aside output is put "
+                   "back; anything the failed build wrote is kept in <folder>.failed-<time>.")
     return out
 
 
@@ -897,7 +903,7 @@ def unity_build_queue(project: Optional[str] = None, target: Optional[Literal["w
                       nographics: bool = False, emcc_cores_experimental: Optional[int] = None,
                       start: bool = False, max_wait_minutes: float = 60, workspace: Optional[str] = None,
                       existing_output: Literal["refuse", "keep_copy", "replace"] = "refuse",
-                      machine_profile: Optional[Literal["standard", "16gb"]] = None,
+                      machine_profile: Optional[Literal["standard", "16gb", "16gb-balanced"]] = None,
                       bee_build_threads_experimental: Optional[int] = None,
                       binaryen_cores_experimental: Optional[int] = None,
                       reserve_mib: Optional[int] = None) -> dict[str, Any]:
@@ -910,8 +916,11 @@ def unity_build_queue(project: Optional[str] = None, target: Optional[Literal["w
     reserve, or while commit headroom is short. machine_profile='16gb' (optional) adds a 2 GiB
     reserve, waits while memory use rises fast or Windows pages heavily, spaces builds 60 s
     apart, uses -job-worker-count 4 and BEE_BUILD_THREADS=8 (experimental), and holds this
-    server's heavy local tasks during compiler stages. Existing build output is never
-    overwritten unless existing_output='replace' ('keep_copy' moves it aside first). reserve_mib
+    server's heavy local tasks during compiler stages. '16gb-balanced' is the same, but checks RAM
+    against the expected resident (working-set) peak with a 1.5 GiB floor, only once a resident
+    measurement of the project exists; commit is still checked against the full private peak.
+    Existing build output is never overwritten unless existing_output='replace' ('keep_copy' moves
+    it aside first and puts it back if the build fails). reserve_mib
     sets the physical memory (and commit) that must remain free at the expected peak. Nothing is
     killed. Library/ and Bee caches are kept. start=True runs it; ask the user first."""
     _need_windows()
@@ -928,12 +937,15 @@ def unity_build_queue(project: Optional[str] = None, target: Optional[Literal["w
     state = rt.pressure.update(mem)
     paging = unity_build.paging_rate(rt.winmon)
     builds = unity_build.scan(rt.winmon)
-    decision = unity_build.admission(builds, mem, state, est["peak_bytes"], cfg, paging, spec["project"])
+    decision = unity_build.admission(builds, mem, state, est["peak_bytes"], cfg, paging, spec["project"],
+                                     resident=unity_build.resident_of(est))
     view = {"workspace": spec.get("workspace"), "editor": spec["editor"], "project": spec["project"],
             "target": spec["target"], "unity_version": spec["unity_version"], "command": spec["args"],
             "env": spec["env"], "env_note": spec["env_note"], "notes": spec["notes"], "output": spec["output"],
             "log_file": spec["log_file"], "machine_profile": {"name": cfg["name"], "about": cfg["about"]},
-            "estimate": {"peak_mib": _mib(est["peak_bytes"]), "source": est["source"], "basis": est["basis"]},
+            "estimate": {"peak_mib": _mib(est["peak_bytes"]), "source": est["source"], "basis": est["basis"],
+                         "resident_peak_mib": _mib(est["resident_bytes"]), "resident_source": est["resident_source"],
+                         "resident_basis": est["resident_basis"]},
             "resources_now": {"physical_total_mib": _mib(mem["physical_total"]),
                               "physical_available_mib": _mib(mem["physical_available"]),
                               "load_percent": mem["load_percent"], "commit_percent": mem["commit_percent"],
@@ -1008,7 +1020,9 @@ def unity_workspaces() -> dict[str, Any]:
         logs = ws.get("reference_logs") or []
         row["reference_logs"] = [{"path": l, "exists": Path(l).is_file()} for l in logs]
         est = unity_build.estimate(ws["project"], ws["target"], ws.get("evidence"))
-        row["estimate"] = {"peak_mib": _mib(est["peak_bytes"]), "source": est["source"], "basis": est["basis"]}
+        row["estimate"] = {"peak_mib": _mib(est["peak_bytes"]), "source": est["source"], "basis": est["basis"],
+                         "resident_peak_mib": _mib(est["resident_bytes"]), "resident_source": est["resident_source"],
+                         "resident_basis": est["resident_basis"]}
         out["workspaces"][name] = row
     return out
 
@@ -1190,7 +1204,7 @@ def ipad_metal_compute(kernel: Literal["fbm", "distance_field", "blur", "matmul"
             base = dest.read_bytes() if overwrite and dest is not None and dest.is_file() else None
             data, info = transfer.download_bytes(rt.transport, saved["name"], base=base)
             result["transfer"] = {k: info[k] for k in ("bytes", "fetched_bytes", "reused_bytes", "wire_bytes", "calls",
-                                                       "codecs", "seconds")}
+                                                       "codecs", "seconds", "silent_retries")}
             Path(tmp).write_bytes(data)
             if key:
                 rt.metal_cache.put(key, data, {k: saved.get(k) for k in ("format", "bytes", "value_range", "region")}

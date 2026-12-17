@@ -109,6 +109,7 @@ def _header(**values):
 
 
 _READ_ONLY = set()  # scripts that only read; filled in below
+SILENT_RETRIES = [0]  # how many steps were run again after a silent exit (reported in transfer results)
 
 
 def _remote(transport, header, body, timeout=50):
@@ -116,6 +117,7 @@ def _remote(transport, header, body, timeout=50):
     if result["status"] != 0 and body in _READ_ONLY and not result["stdout"].strip() and not result["stderr"].strip():
         # Python on the iPad exited without any output before running (seen when one of a-Shell's
         # interpreter slots is broken). The step only reads, so running it once more is safe.
+        SILENT_RETRIES[0] += 1
         result = transport.run(_wrap(header + body), timeout)
     if result["status"] != 0:
         raise TransferError("iPad step failed: " + transport.redact(result["stderr"]).strip()[-400:])
@@ -253,6 +255,7 @@ _READ_ONLY.update({_STATUS, _INFO, _GET, _BLOCKS, _LIST,
 def upload_bytes(transport, data, remote_name, *, chunk_bytes=CHUNK_BYTES, progress=None):
     """Upload bytes to the iPad workspace. Resumes from stored chunks. Returns a summary."""
     check_remote_name(remote_name)
+    retries0 = SILENT_RETRIES[0]
     lim = limits()
     if len(data) > lim["max_file_bytes"]:
         raise TransferError(f"{len(data)} bytes exceeds the {lim['max_file_bytes']} byte transfer limit")
@@ -284,7 +287,8 @@ def upload_bytes(transport, data, remote_name, *, chunk_bytes=CHUNK_BYTES, progr
                    _COMMIT)
     return {"name": remote_name, "bytes": len(data), "sha256": sha, "chunks": len(pieces), "sent": sent,
             "resumed": skipped, "compressed_bytes": sum(len(p) for p in pieces), "wire_bytes": wire,
-            "seconds": round(time.perf_counter() - started, 3), "verified": done.get("sha256") == sha}
+            "seconds": round(time.perf_counter() - started, 3), "verified": done.get("sha256") == sha,
+            "silent_retries": SILENT_RETRIES[0] - retries0}
 
 
 def upload(transport, local_path, remote_name=None, **kw):
@@ -334,6 +338,7 @@ def download_bytes(transport, remote_name, *, chunk_bytes=DOWNLOAD_CHUNK_BYTES, 
         raise TransferError("codec must be auto, zlib or none")
     chunk_bytes = max(MIN_DOWNLOAD_CHUNK, min(int(chunk_bytes), DOWNLOAD_CHUNK_BYTES))
     started = time.perf_counter()
+    retries0 = SILENT_RETRIES[0]
     stats = {"calls": 0, "call_seconds": [], "wire_bytes": 0, "codecs": {}}
     if base is not None:
         info = _remote(transport, _header(WORK_DIR=WORK_DIR, NAME=remote_name, BLOCK=BLOCK_BYTES), _BLOCKS)
@@ -391,7 +396,8 @@ def download_bytes(transport, remote_name, *, chunk_bytes=DOWNLOAD_CHUNK_BYTES, 
                   "reused_bytes": reused, "fetched_bytes": len(data) - resumed - reused,
                   "wire_bytes": stats["wire_bytes"], "calls": stats["calls"], "codecs": stats["codecs"],
                   "call_seconds": stats["call_seconds"], "chunk_bytes": stats.get("shrunk_to", chunk_bytes),
-                  "seconds": round(time.perf_counter() - started, 3), "verified": True}
+                  "seconds": round(time.perf_counter() - started, 3), "verified": True,
+                  "silent_retries": SILENT_RETRIES[0] - retries0}
 
 
 def download(transport, remote_name, local_path, *, overwrite=False, **kw):

@@ -89,6 +89,10 @@ def _clean(name, ws):
         if not isinstance(ev, dict) or not isinstance(ev.get("peak_tree_private_mib"), (int, float)) \
                 or ev["peak_tree_private_mib"] <= 0:
             raise WorkspaceError(f"workspace '{name}': evidence needs a positive peak_tree_private_mib")
+        r = ev.get("peak_resident_mib")
+        if r is not None and (not isinstance(r, (int, float)) or r <= 0 or r > ev["peak_tree_private_mib"]):
+            raise WorkspaceError(f"workspace '{name}': evidence peak_resident_mib is positive and at most "
+                                 "peak_tree_private_mib")
         if ev.get("coverage", "full") not in ("full", "partial"):
             raise WorkspaceError(f"workspace '{name}': evidence coverage is 'full' or 'partial'")
     out["name"] = name
