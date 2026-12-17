@@ -121,7 +121,7 @@ The direct test should print 5050 in `stdout`. `check_mcp.py` starts the server 
 - a hybrid job with a cross-device check
 - a benchmark, cleanup, and the expected refusal of `ipad_codex_task`
 
-Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad.
+Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad, and `check_mcp.py --multi` to check that two servers sharing one queue run each task exactly once.
 
 ## Codex and command-line usage
 

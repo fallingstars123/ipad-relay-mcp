@@ -16,7 +16,11 @@
 | iPad 上 pandas 报 `ImportError: dlopen …` | a-Shell 的 pandas 构建中有原生库无法加载（能力测试发现） | 在 iPad 上用 NumPy 或标准库，pandas 任务在电脑上运行。 |
 | GeoPandas 让 Relay 卡住 | 之前的探测以 TLS 超时结束 | 默认不测试它（`include_geopandas=True` 可开启）。GeoPandas 任务留在电脑上。 |
 | iPad 任务在 `ipad_progress` 中一直是 `sent`，没有进度 | Relay 一次只处理一条命令，无法查看正在运行的任务 | 等它结束。本地任务会报告实时进度。 |
-| `ipad_cancel` 拒绝取消 | iPad 任务已经发送 | Relay 没有取消命令。只能取消排队中的任务和本地任务。 |
+| `ipad_cancel` 拒绝取消 | iPad 任务已经发送 | Relay 没有取消命令。只能取消排队中、未送达（`unavailable`）和本地的任务。 |
+| 任务显示 `superseded` | iPad 无法运行后，电脑产生了它的结果 | 预期行为。`superseded_by` 指向产生结果的任务，原任务永远不会运行。 |
+| 服务器崩溃后任务一直是 `sent` | 租约尚未过期 | 另一个运行中的服务器约一分钟内会恢复它（2.0 版写入的记录为一小时）。 |
+| `generate.ps1`：`Get-FileHash` …… 无法加载该模块 | Windows PowerShell 5.1 继承了 PowerShell 7 的 `PSModulePath`（仅 2.0 版） | 更新即可：脚本不再使用 `Get-FileHash`，无需修改 PowerShell 配置。 |
+| 回滚到 2.0 版 | 任务数据库已迁移（`user_version` 为 2） | 2.0 版仍能打开它。若要完全回滚，停止所有服务器，在 `%LOCALAPPDATA%\aShellRelay` 中用 `tasks.sqlite3.bak-v1` 覆盖 `tasks.sqlite3`。 |
 | 传输提示已禁用 | 没有设置 `IPAD_RELAY_ALLOWED_DIRS` | 设为允许传输的项目文件夹（用 `;` 分隔）。 |
 | 上传拒绝某个文件 | 文件名像凭据，或路径不在允许的文件夹内 | 这是预期行为。只有确认文件不含秘密时才改名。 |
 | 本地工具在 MCP 服务器中卡住，但在终端中正常 | 子进程继承了服务器的 stdin 管道（2.0 已修复） | 更新。子进程现在有自己的空 stdin。 |

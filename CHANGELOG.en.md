@@ -4,6 +4,28 @@
 
 ## 2.0.0 — distributed computing (unreleased, in review)
 
+### Fixes from the independent review
+- **Duplicate run after fallback.** A hybrid chunk that could not reach the iPad stayed queued after
+  the PC finished it, and a dispatcher could later run it again. Job chunks are now inline tasks that
+  dispatchers never claim. A successful fallback marks the iPad task `superseded`, pointing at the PC
+  task, and re-running the job reuses the PC result. New states: `unavailable`, `superseded`.
+- **Two workers could claim the same task.** Claiming used a SELECT and an UPDATE guarded only by a
+  process-local lock. Reproduced on 2.0: two connections claimed the same task in 200 of 200 trials. It
+  is now one `BEGIN IMMEDIATE` transaction with a conditional UPDATE (0 of 200, and 4 worker processes
+  over 300 tasks claim each exactly once).
+- **Recovery could touch another live server's task.** Tasks now carry an owner and a lease, renewed
+  by a heartbeat. Recovery only takes over tasks whose lease expired, re-checks periodically, and
+  results are recorded only by the current owner.
+- Complete transition history in `task_events`, shown by `ipad_progress`.
+- Schema migration with a `.bak-v1` backup; the 2.0 schema stays readable.
+- Interrupted downloads are tied to the source file's checksum, so a changed iPad file is never
+  completed with stale bytes.
+- **Certificate generation under other PowerShell setups.** `Get-FileHash` fails to load when
+  Windows PowerShell 5.1 inherits PowerShell 7's `PSModulePath`. The fingerprint is now computed
+  through .NET. The test runs the script under the default path, a simulated PowerShell 7 module path,
+  no module path, and `pwsh` when installed.
+- `check_mcp.py --multi`: two real server processes share one queue.
+
 ### Reliability (fixes)
 - Journals redact secrets before writing: ANSI codes, PEM private keys, and token, secret and password
   values from `.relay.json`.

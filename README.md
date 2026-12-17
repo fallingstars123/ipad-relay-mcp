@@ -103,7 +103,7 @@ $env:IPAD_IP = '192.0.2.10'
 - 带跨设备校验的混合任务
 - 基准测试、清理，以及 `ipad_codex_task` 的预期拒绝
 
-先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
+先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具；`check_mcp.py --multi` 检查共享同一队列的两个服务器是否每个任务只运行一次。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
 
 ## Codex 和命令行
 

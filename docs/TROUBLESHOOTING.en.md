@@ -17,7 +17,11 @@ and the client certificate's expiry, and returns advice.
 | pandas fails on the iPad with an `ImportError: dlopen …` | a native library in a-Shell's pandas build does not load (found by the capability test) | Use NumPy or the standard library on the iPad. Run pandas work on the PC. |
 | GeoPandas hangs Relay | an earlier probe ended in a TLS timeout | It is not tested by default (`include_geopandas=True` opts in). Keep GeoPandas work on the PC. |
 | `ipad_progress` shows `sent` with no progress for an iPad task | Relay serves one command at a time, so a running task cannot be inspected | Wait for it to finish. Local tasks do report live progress. |
-| `ipad_cancel` refuses | the iPad task was already sent | Relay has no cancel. Only queued tasks and local tasks can be cancelled. |
+| `ipad_cancel` refuses | the iPad task was already sent | Relay has no cancel. Only queued, undelivered (`unavailable`) and local tasks can be cancelled. |
+| A task shows `superseded` | the PC produced its result after the iPad could not run it | Intended. `superseded_by` names the task with the result; the original will never run. |
+| A task stays `sent` after its server crashed | its lease has not expired yet | Another running server recovers it within about a minute (a 2.0-era row: an hour). |
+| `generate.ps1`: `Get-FileHash` … cannot load the module | Windows PowerShell 5.1 inherited PowerShell 7's `PSModulePath` (version 2.0 only) | Update: the script no longer uses `Get-FileHash`. Nothing in PowerShell's configuration needs changing. |
+| Roll back to version 2.0 | the task database was migrated (`user_version` 2) | 2.0 can still open it. For an exact rollback, stop all servers and copy `tasks.sqlite3.bak-v1` over `tasks.sqlite3` in `%LOCALAPPDATA%\aShellRelay`. |
 | Transfer says it is disabled | `IPAD_RELAY_ALLOWED_DIRS` is not set | Set it to the project folders that transfer may use (separated by `;`). |
 | Upload refuses a file | the name looks like a credential or the path is outside the allowed folders | Intended. Rename only if the file truly holds no secrets. |
 | A local tool hangs inside the MCP server, but works from a terminal | a child process inherited the server's stdin pipe (fixed in 2.0) | Update. Child processes now get their own empty stdin. |
