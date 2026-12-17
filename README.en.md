@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · **English**
 
+[Watch on YouTube · Can an iPad Save PC Memory? I Ran 9 Python Benchmarks](https://youtu.be/Hvn4JanyeNA)
+
 Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay). Send a script directly or use the local stdio Model Context Protocol (MCP) server with Codex or another MCP client.
 
 - `ipad_pwd()` returns the working directory on the iPad.
