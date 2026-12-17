@@ -1,5 +1,7 @@
 # iPad Relay MCP
 
+**简体中文** · [English](README.en.md)
+
 Run trusted Python calculations on an iPad from Windows via a-Shell Relay, directly or through a local stdio MCP server. MIT licensed.
 
 把适合独立运行的 Python 计算交给 iPad。电脑端支持直接发送脚本，也可以用 Codex 等 MCP 客户端调用 `ipad_pwd()` 和 `ipad_python(code)`。适合就地生成样本、分块统计、参数模拟等只返回少量结果的任务。不能扩展显存、合并内存或直接读取电脑路径。
