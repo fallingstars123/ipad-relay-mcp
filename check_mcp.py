@@ -1,7 +1,9 @@
 """Local stdio check of the MCP server through the MCP client SDK.
 
   python check_mcp.py --list   list tools only (no iPad, no token)
-  python check_mcp.py          also call every tool that is safe to call against the iPad
+  python check_mcp.py --multi  two servers sharing one queue (no iPad, temporary data folder)
+  python check_mcp.py          also call every tool that is safe to call against the iPad,
+                               then the two-server check
 
 Set IPAD_RELAY_LOCAL_PYTHON to a Python with NumPy for the local and hybrid checks."""
 import asyncio
@@ -9,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -34,11 +37,50 @@ async def call(client, name, args, expect_error=False):
     return data
 
 
-async def main():
+def server_config(**extra):
     env = {k: os.environ[k] for k in PASS if k in os.environ}
-    config = StdioServerParameters(env=env, command=sys.executable,
-                                   args=["-B", str(Path(__file__).with_name("ipad_mcp.py"))])
-    async with stdio_client(config) as (reader, writer):
+    env.update(extra)
+    return StdioServerParameters(env=env, command=sys.executable,
+                                 args=["-B", str(Path(__file__).with_name("ipad_mcp.py"))])
+
+
+async def multi_server_check():
+    """Two real server processes share one task database: every queued task runs exactly once,
+    each server sees the other as live, and each task's history shows a single claim."""
+    with tempfile.TemporaryDirectory() as home:
+        extra = {"IPAD_RELAY_HOME": home, "IPAD_RELAY_LOCAL_WORKERS": "2"}
+        config = server_config(**extra)
+        config.env.pop("IPAD_IP", None)  # local tasks only: this check never uses the iPad
+        async with stdio_client(config) as (r1, w1), stdio_client(config) as (r2, w2):
+            async with ClientSession(r1, w1) as a, ClientSession(r2, w2) as b:
+                await a.initialize()
+                await b.initialize()
+                ids = []
+                for i in range(6):
+                    for client in (a, b):
+                        sub = await call(client, "ipad_submit", {"code": f"print({i} * 3)", "target": "local",
+                                                                 "kind": "multi"})
+                        ids.append(sub["task_id"])
+                for _ in range(240):
+                    states = [(await call(a, "ipad_progress", {"task_id": t}))["state"] for t in ids]
+                    if all(s == "done" for s in states):
+                        break
+                    await asyncio.sleep(0.5)
+                assert all(s == "done" for s in states), states
+                for t in ids:
+                    prog = await call(b, "ipad_progress", {"task_id": t})
+                    claims = [h for h in prog["history"] if h["note"] == "claimed"]
+                    assert prog["attempts"] == 1 and len(claims) == 1, prog
+                status = await call(a, "ipad_status", {})
+                assert status["servers_sharing_queue"] == 2, status
+    print("Two-server check passed", flush=True)
+
+
+async def main():
+    if "--multi" in sys.argv:
+        await multi_server_check()
+        return
+    async with stdio_client(server_config()) as (reader, writer):
         async with ClientSession(reader, writer) as client:
             await client.initialize()
             names = {tool.name for tool in (await client.list_tools()).tools}
@@ -100,6 +142,7 @@ async def main():
             await call(client, "ipad_cleanup", {})
             await call(client, "ipad_codex_task", {"prompt": "hello"}, expect_error=True)
             print("MCP check passed", flush=True)
+    await multi_server_check()
 
 
 if __name__ == "__main__":

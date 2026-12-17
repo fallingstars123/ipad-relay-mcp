@@ -135,23 +135,26 @@ def _ipad_failure(outcome):
 
 
 def _record(outcome, kind, target, code, measure):
-    """Store a task this server ran directly, for history and later lookup."""
+    """Store a task this server ran directly (an inline task), for history and later lookup.
+    An undelivered earlier attempt with the same id is completed by this run; any other
+    existing record is kept (a recovered task keeps its first record)."""
+    state = jobs.store_state(outcome)
+    fields = {k: outcome.get(k) for k in ("status", "stdout", "stderr", "metrics", "error")}
     try:
-        task, _ = rt.store.submit(code, target=target, kind=kind, task_id=outcome["task_id"], measure=measure,
-                                  state="sent")
+        task, created = rt.store.record(code, target=target, kind=kind, task_id=outcome["task_id"],
+                                        measure=measure, state=state, **fields)
     except ValueError:
-        return  # recorded before (a recovered task): keep the first record
-    state = outcome["state"] if outcome["state"] in ("done", "failed", "cancelled", "interrupted") else "unknown"
-    rt.store.update(task["id"], state=state, status=outcome.get("status"), stdout=outcome.get("stdout"),
-                    stderr=outcome.get("stderr"), metrics=outcome.get("metrics"), error=outcome.get("error"),
-                    finished=time.time())
+        return None
+    if not created and task["state"] == "unavailable" and state != "unavailable":
+        if rt.store.acquire(task["id"], ("unavailable",), note="delivered on a later call"):
+            task = jobs.finish_quietly(rt.store, task["id"], state, relay_config.logger(), **fields)
+    return task
 
 
 def _run_ipad(code, task_id, kind, measure, timeout=TIMEOUT):
     tid = check_task_id(task_id) if task_id else new_task_id()
     outcome = executor.run_ipad(rt.transport, code, tid, measure=measure, timeout=timeout, fetch_metrics=True)
-    if outcome["outcome"] != "unavailable":
-        _record(outcome, kind, "ipad", code, measure)
+    _record(outcome, kind, "ipad", code, measure)
     rt.ipad_cache["reachable"] = outcome["outcome"] != "unavailable"
     return outcome
 
@@ -249,7 +252,9 @@ def ipad_status() -> dict[str, Any]:
         status.update(reachable=False, reason=str(exc)[:300])
     rt.ipad_cache["reachable"] = status["reachable"]
     pending = rt.store.pending()
-    status["queue"] = {s: sum(1 for t in pending if t["state"] == s) for s in ("queued", "sent", "unknown")}
+    status["queue"] = {s: sum(1 for t in pending if t["state"] == s)
+                       for s in ("queued", "sent", "unknown", "unavailable")}
+    status["servers_sharing_queue"] = len(rt.store.live_owners())
     status["dispatcher_running"] = rt._dispatcher is not None
     status["local_tasks_running"] = executor.LOCAL_RUNS.running()
     status["settings"] = {"transfer_enabled": bool(os.environ.get("IPAD_RELAY_ALLOWED_DIRS")),
@@ -387,14 +392,17 @@ def ipad_submit(code: str, target: Literal["ipad", "local"] = "ipad", kind: str 
 
 @tool
 def ipad_progress(task_id: str) -> dict[str, Any]:
-    """State of a queued or finished task: queued (with position), sent, done, failed,
-    interrupted, unknown or cancelled, with output once finished. Local tasks report live
-    progress. A running iPad task cannot be inspected: Relay is busy until it ends."""
+    """State of a task: queued (with position), sent, done, failed, interrupted, unknown,
+    unavailable (never delivered), superseded (another task produced its result) or
+    cancelled, with output once finished and the task's transition history. Local tasks
+    report live progress. A running iPad task cannot be inspected: Relay is busy until it ends."""
     task = rt.store.get(check_task_id(task_id))
     if task is None:
         raise RuntimeError(f"No task {task_id} in the local store. For an ipad_python task, use ipad_result.")
     out = {k: task[k] for k in ("id", "kind", "target", "state", "status", "created", "started", "finished",
-                                "attempts", "error", "metrics")}
+                                "attempts", "error", "metrics", "dispatch", "superseded_by")}
+    out["history"] = [{k: e[k] for k in ("at", "from_state", "to_state", "note")}
+                      for e in rt.store.events(task["id"])][-20:]
     if task["state"] == "queued":
         out["queue_position"] = rt.store.queue_position(task["id"])
     if task["state"] in ("done", "failed", "interrupted", "unknown"):
@@ -421,9 +429,9 @@ def ipad_cancel(task_id: str) -> dict[str, Any]:
     task = rt.store.get(tid)
     if task is None:
         raise RuntimeError(f"No task {tid} in the local store.")
-    if task["state"] == "queued":
+    if task["state"] in ("queued", "unavailable"):
         rt.store.cancel(tid)
-        return {"task_id": tid, "cancelled": True, "was": "queued"}
+        return {"task_id": tid, "cancelled": True, "was": task["state"]}
     if task["state"] == "sent" and task["target"] == "local" and executor.LOCAL_RUNS.cancel(tid):
         return {"task_id": tid, "cancelled": True, "was": "running locally"}
     if task["state"] == "sent" and task["target"] == "ipad":
@@ -559,7 +567,10 @@ def compute_auto(code: str, kind: str = "adhoc", policy: Policy = "balanced",
         outcome = _run_ipad(code, None, kind, measure_memory)
         if outcome["outcome"] == "unavailable" and policy != "ipad_only":
             decision["fallback_used"] = "iPad unreachable; ran on the PC"
+            ipad_tid = outcome["task_id"]
             outcome = _run_local(code, None, kind, measure_memory)
+            if outcome["outcome"] == "completed":
+                rt.store.supersede(ipad_tid, outcome["task_id"])  # the undelivered iPad task must never run
     else:
         outcome = _run_local(code, None, kind, measure_memory)
     return {"decision": decision, "ran": True, "result": _brief(outcome)}

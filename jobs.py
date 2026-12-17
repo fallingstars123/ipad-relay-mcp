@@ -4,17 +4,46 @@ Parallelism, stated plainly: the PC and the iPad compute at the same time, and t
 run several local chunks in separate processes. The iPad runs one chunk at a time, because
 a-Shell Relay executes one command at a time. Nothing here runs two iPad chunks at once.
 
-Every chunk is a task in the persistent store with the idempotency key
-"job:<job_id>:<index>[:pc]". Running the same job id again reuses chunks that already
-finished successfully, so an interrupted job resumes instead of starting over.
+Every chunk is an inline task in the persistent store with the idempotency key
+"job:<job_id>:<index>[:pc]". Inline tasks are held by this server while they run and are
+never claimed by a dispatcher, so a chunk cannot be picked up a second time behind the
+job's back. When the PC recomputes a chunk the iPad could not run, the iPad task is marked
+superseded (pointing at the PC task), so it can never run later either. Running the same
+job id again reuses finished chunks, including results produced by a fallback.
 """
 from concurrent.futures import ThreadPoolExecutor
 import threading
 import time
 
 import executor
+from task_store import OwnershipError
 import partition
 import relay_config
+
+
+def store_state(outcome, *, queue=False):
+    """Map an executor outcome to a task-store state."""
+    state = outcome.get("state")
+    if state in ("done", "failed", "cancelled", "interrupted"):
+        return state
+    if state == "unavailable":
+        return "queued" if queue else "unavailable"
+    return "unknown"  # running, missing after a lost delivery, unknown
+
+
+def _fields(outcome):
+    return {k: outcome.get(k) for k in ("status", "stdout", "stderr", "metrics", "error")}
+
+
+def finish_quietly(store, task_id, state, log, **fields):
+    """finish(), but if this server lost the task (its lease expired and another server took
+    it over), keep the late outcome in the task's history instead of overwriting the record."""
+    try:
+        return store.finish(task_id, state, **fields)
+    except OwnershipError as exc:
+        log.warning("task %s: %s", task_id, exc)
+        store.note(task_id, f"late outcome '{state}' from {store.owner} not applied: {exc}")
+        return None
 
 
 class JobRunner:
@@ -27,30 +56,39 @@ class JobRunner:
         self.local_timeout = local_timeout
         self.log = relay_config.logger()
 
-    def _task(self, job_id, index, device, code, kind):
-        key = f"job:{job_id}:{index}" + (":pc" if device == "pc" else "")
-        target = "local" if device == "pc" else "ipad"
-        task, created = self.store.submit(code, target=target, kind=kind, idempotency_key=key,
-                                          meta={"job": job_id, "chunk": index})
-        return task, created
-
-    def _finish(self, task, outcome):
-        state = {"done": "done", "unavailable": "queued", "cancelled": "cancelled"}.get(outcome["state"],
-                                                                                         outcome["state"])
-        if state not in ("queued", "done", "cancelled", "interrupted", "unknown", "failed"):
-            state = "unknown"
-        self.store.update(task["id"], state=state, status=outcome.get("status"), finished=time.time(),
-                          stdout=outcome.get("stdout"), stderr=outcome.get("stderr"),
-                          metrics=outcome.get("metrics"), error=outcome.get("error"))
+    def _obtain(self, key, code, target, kind, meta):
+        """Get the chunk task for key, held by this server and ready to run, or decide not
+        to run it. Return ("run", task), ("reuse", finished_task) or ("skip", {reason, state, id})."""
+        task, created = self.store.submit(code, target=target, kind=kind, idempotency_key=key, meta=meta,
+                                          state="sent")
+        if created:
+            return "run", task
+        state = task["state"]
+        if state == "done" and task["status"] == 0:
+            return "reuse", task
+        if state == "superseded":
+            by = self.store.get(task["superseded_by"]) if task["superseded_by"] else None
+            if by and by["state"] == "done" and by["status"] == 0:
+                return "reuse", by
+            return "skip", {"reason": f"superseded by {task['superseded_by']}, which has no successful result",
+                            "state": state, "id": task["id"]}
+        if state in ("unavailable", "queued", "failed", "done"):
+            # Never delivered, or finished with a known error: sending it again is not ambiguous.
+            held = self.store.acquire(task["id"], (state,), note="job run again")
+            if held:
+                return "run", held
+            return "skip", {"reason": "another runner holds this chunk", "state": "busy", "id": task["id"]}
+        return "skip", {"reason": f"earlier attempt ended {state}; not re-run automatically", "state": state,
+                        "id": task["id"]}
 
     def _run_one(self, task, device, measure):
-        self.store.update(task["id"], state="sent", started=time.time(), attempts=task["attempts"] + 1)
+        """Run a task this server holds and record the outcome."""
         if device == "pc":
             out = executor.run_local(task["code"], task["id"], measure=measure, timeout=self.local_timeout)
         else:
             out = executor.run_ipad(self.transport, task["code"], task["id"], measure=measure,
                                     timeout=self.chunk_timeout, fetch_metrics=True)
-        self._finish(task, out)
+        finish_quietly(self.store, task["id"], store_state(out), self.log, **_fields(out))
         return out
 
     def run(self, job_id, template, chunks, devices, *, reducer="sum", kind="job", measure=False,
@@ -58,7 +96,7 @@ class JobRunner:
         """Run chunks on their assigned devices and reduce the results.
 
         devices: one of "pc"/"ipad" per chunk. pure=True declares the template a pure
-        computation, which allows a chunk the iPad could not run to be recomputed on the PC.
+        computation, which allows a chunk the iPad could not finish to be recomputed on the PC.
         validate: {"rel_tol", "abs_tol"} to recompute one iPad chunk on the PC and compare."""
         if len(chunks) != len(devices):
             raise ValueError("one device per chunk is required")
@@ -68,32 +106,39 @@ class JobRunner:
         report = [{"index": i, "device": d, "range": list(c)} for i, (c, d) in enumerate(zip(chunks, devices))]
         outcomes, lock = {}, threading.Lock()
         busy = {"pc": 0.0, "ipad": 0.0}
-        fallback = []
+        ipad_tasks = {}
+        superseded = []
         ipad_down = threading.Event()
 
         def record(i, device, task, out, seconds):
             with lock:
                 outcomes[i] = (device, task, out)
                 busy[device] += seconds
-                report[i].update(device=device, task_id=task["id"], outcome=out["outcome"],
+                report[i].update(device=device, task_id=task["id"] if task else None, outcome=out["outcome"],
                                  seconds=round(seconds, 4), reused=out.get("reused", False))
                 if progress:
                     progress(len(outcomes), len(chunks))
 
         def run_chunk(i, device):
             code = partition.chunk_code(template, chunks[i][0], chunks[i][1], i)
-            task, created = self._task(job_id, i, device, code, kind)
-            if not created and task["state"] == "done" and task["status"] == 0:
-                record(i, device, task, {"outcome": "completed", "stdout": task["stdout"], "reused": True,
-                                         "metrics": task["metrics"]}, 0.0)
+            key = f"job:{job_id}:{i}" + (":pc" if device == "pc" else "")
+            action, value = self._obtain(key, code, "local" if device == "pc" else "ipad", kind,
+                                         {"job": job_id, "chunk": i})
+            if device == "ipad" and action != "reuse":
+                ipad_tasks[i] = value["id"]
+            if action == "reuse":
+                ran_on = "pc" if value["target"] == "local" else "ipad"
+                record(i, ran_on, value, {"outcome": "completed", "stdout": value["stdout"], "reused": True,
+                                          "metrics": value["metrics"]}, 0.0)
                 return
-            if not created and task["state"] in ("unknown", "interrupted", "sent"):
-                record(i, device, task, {"outcome": task["state"], "error": "earlier attempt ended "
-                                         f"{task['state']}; not re-run automatically"}, 0.0)
+            if action == "skip":
+                # An earlier unknown/interrupted attempt keeps that outcome, so pure work may fall back.
+                outcome = value["state"] if value["state"] in ("unknown", "interrupted") else "not_run"
+                record(i, device, None, {"outcome": outcome, "error": value["reason"]}, 0.0)
                 return
             t = time.perf_counter()
-            out = self._run_one(task, device, measure)
-            record(i, device, task, out, time.perf_counter() - t)
+            out = self._run_one(value, device, measure)
+            record(i, device, value, out, time.perf_counter() - t)
 
         ipad_list = [i for i, d in enumerate(devices) if d == "ipad"]
         pc_list = [i for i, d in enumerate(devices) if d == "pc"]
@@ -111,9 +156,15 @@ class JobRunner:
         retry = [i for i in ipad_list if i not in outcomes or (
             outcomes[i][2]["outcome"] == "unavailable" or
             (pure and outcomes[i][2]["outcome"] in ("interrupted", "unknown")))]
-        if retry and allow_fallback:
-            fallback = retry
-            list(pool.map(lambda i: run_chunk(i, "pc"), retry))
+        fallback = retry if retry and allow_fallback else []
+        if fallback:
+            list(pool.map(lambda i: run_chunk(i, "pc"), fallback))
+            for i in fallback:
+                device, task, out = outcomes[i]
+                if out["outcome"] == "completed" and i in ipad_tasks and task:
+                    # The PC produced this chunk: the iPad task must never run later.
+                    if self.store.supersede(ipad_tasks[i], task["id"]):
+                        superseded.append(ipad_tasks[i])
         pool.shutdown()
         results, failed = [], []
         for i in range(len(chunks)):
@@ -126,25 +177,30 @@ class JobRunner:
                 results.append(partition.parse_result(out["stdout"]))
             except ValueError as exc:
                 failed.append({"index": i, "device": device, "outcome": "bad_result", "error": str(exc)})
-        summary = {"job_id": job_id, "chunks": report, "fallback_to_pc": fallback, "failed": failed,
-                   "wall_s": round(time.perf_counter() - started, 4),
+        summary = {"job_id": job_id, "chunks": report, "fallback_to_pc": fallback, "superseded": superseded,
+                   "failed": failed, "wall_s": round(time.perf_counter() - started, 4),
                    "busy_s": {k: round(v, 4) for k, v in busy.items()}}
         if failed:
             summary.update(state="incomplete", result=None)
             return summary
         value = partition.reduce(results, reducer)
         summary.update(state="completed", result=value, digest=partition.digest(value))
-        if validate and ipad_list:
-            summary["validation"] = self._cross_check(job_id, template, chunks, ipad_list[0], results,
+        ran_on_ipad = [i for i in ipad_list if outcomes[i][0] == "ipad"]
+        if validate and ran_on_ipad:
+            summary["validation"] = self._cross_check(job_id, template, chunks, ran_on_ipad[0], results,
                                                       kind, validate)
         return summary
 
     def _cross_check(self, job_id, template, chunks, index, results, kind, tol):
         code = partition.chunk_code(template, chunks[index][0], chunks[index][1], index)
-        task, _ = self.store.submit(code, target="local", kind=kind + "-check",
-                                    idempotency_key=f"job:{job_id}:{index}:check")
-        out = self._run_one(task, "pc", False) if task["state"] != "done" else {
-            "outcome": "completed", "stdout": task["stdout"]}
+        action, value = self._obtain(f"job:{job_id}:{index}:check", code, "local", kind + "-check",
+                                     {"job": job_id, "chunk": index, "check": True})
+        if action == "run":
+            out = self._run_one(value, "pc", False)
+        elif action == "reuse":
+            out = {"outcome": "completed", "stdout": value["stdout"]}
+        else:
+            out = {"outcome": "not_run"}
         if out["outcome"] != "completed":
             return {"index": index, "ok": False, "error": "PC recomputation failed"}
         ipad_value = results[index] if index < len(results) else None
@@ -156,12 +212,17 @@ class JobRunner:
 
 
 class Dispatcher:
-    """Background worker for queued tasks: one iPad worker (serial) and local workers."""
+    """Background worker for queued tasks: one iPad worker (serial) and local workers.
 
-    def __init__(self, store, transport=None, local_workers=1):
+    Several servers may share one database (several MCP clients, or a restart while the
+    old process lingers). Claims are atomic in the database, and recovery only touches
+    tasks whose owner stopped renewing its lease, never a live server's work."""
+
+    def __init__(self, store, transport=None, local_workers=1, recover_every=None):
         self.store = store
         self.transport = transport
         self.local_workers = max(1, int(local_workers))
+        self.recover_every = recover_every or store.lease_s
         self.wake = threading.Event()
         self.stop = threading.Event()
         self.threads = []
@@ -177,25 +238,53 @@ class Dispatcher:
             th = threading.Thread(target=self._loop, args=(target,), daemon=True, name=f"dispatch-{target}")
             th.start()
             self.threads.append(th)
+        th = threading.Thread(target=self._recover_loop, daemon=True, name="dispatch-recover")
+        th.start()
+        self.threads.append(th)
+
+    def _recover_loop(self):
+        while not self.stop.wait(self.recover_every):
+            try:
+                self.recover()
+            except Exception:
+                self.log.exception("recovery pass failed")
 
     def recover(self):
-        """Resolve tasks left in flight by an earlier server process. Never re-runs them."""
-        for task in self.store.pending():
-            if task["state"] == "queued":
-                continue
-            if task["target"] == "local":
-                self.store.update(task["id"], state="interrupted", finished=time.time(),
-                                  error="The server stopped while this local task was running.")
-            elif self.transport:
-                out = executor.reconcile(self.transport, task["id"])
-                if out["outcome"] in ("completed", "failed"):
-                    self.store.update(task["id"], state="done", status=out["status"], stdout=out["stdout"],
-                                      stderr=out["stderr"], metrics=out.get("metrics"), finished=time.time())
-                elif out["outcome"] == "missing":
-                    self.store.requeue(task["id"])  # never started on the iPad: safe to send
-                else:
-                    self.store.update(task["id"], state=out["outcome"] if out["outcome"] in
-                                      ("interrupted", "unknown") else "unknown", error=out.get("error"))
+        """Resolve tasks whose owner stopped (lease expired), and reconcile unknown iPad tasks
+        with the iPad journal. Never re-runs anything that may have started. Return a list of
+        (task_id, new_state)."""
+        done = []
+        for task in self.store.orphans():
+            held = self.store.take_over(task["id"])
+            if held:
+                done.append((held["id"], self._resolve(held)))
+        if self.transport:
+            for task in self.store.pending("ipad"):
+                if task["state"] == "unknown":
+                    held = self.store.acquire(task["id"], ("unknown",), note="reconcile with the iPad journal",
+                                              count_attempt=False)
+                    if held:
+                        done.append((held["id"], self._resolve(held)))
+        return done
+
+    def _resolve(self, task):
+        """Decide the state of a task this server just took over. Return the new state."""
+        if task["target"] == "local":
+            state, fields = "interrupted", {"error": "The server running this local task stopped before it "
+                                            "finished. Its child process may have run on; check its outputs."}
+        elif not self.transport:
+            state, fields = "unknown", {"error": "Its server stopped; the iPad journal was not checked "
+                                        "(IPAD_IP is not set here)."}
+        else:
+            out = executor.reconcile(self.transport, task["id"])
+            if out["state"] == "missing":
+                # Never started on the iPad: safe to deliver later. Only queue tasks go back to the queue.
+                state = "queued" if task["dispatch"] == "queue" else "unavailable"
+                fields = {"error": "never started on the iPad"}
+            else:
+                state, fields = store_state(out), _fields(out)
+        finish_quietly(self.store, task["id"], state, self.log, **fields)
+        return state
 
     def submit(self, code, target="ipad", **kw):
         task, created = self.store.submit(code, target=target, **kw)
@@ -216,17 +305,13 @@ class Dispatcher:
                                             fetch_metrics=True)
                 else:
                     out = executor.run_local(task["code"], task["id"], measure=bool(task["measure"]))
+                finish_quietly(self.store, task["id"], store_state(out, queue=True), self.log, **_fields(out))
                 if out["outcome"] == "unavailable":
-                    self.store.update(task["id"], state="queued", error=out["error"])
-                    self.stop.wait(5.0)  # iPad away: keep the task queued and back off
-                    continue
-                state = {"done": "done", "cancelled": "cancelled", "failed": "failed"}.get(
-                    out["state"], out["state"] if out["state"] in ("interrupted", "unknown") else "unknown")
-                self.store.update(task["id"], state=state, status=out.get("status"), stdout=out.get("stdout"),
-                                  stderr=out.get("stderr"), metrics=out.get("metrics"), error=out.get("error"),
-                                  finished=time.time())
+                    self.stop.wait(5.0)  # iPad away: the task is queued again; back off
             except Exception as exc:  # keep the worker alive
                 self.log.exception("dispatcher %s: task %s crashed", target, task["id"])
-                self.store.update(task["id"], state="unknown", error=f"dispatcher error: {type(exc).__name__}")
+                finish_quietly(self.store, task["id"], "unknown", self.log,
+                               error=f"dispatcher error: {type(exc).__name__}")
             finally:
-                self.current["ipad"] = None if target == "ipad" else self.current["ipad"]
+                if target == "ipad":
+                    self.current["ipad"] = None

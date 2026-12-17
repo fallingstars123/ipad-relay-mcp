@@ -30,10 +30,10 @@
 | `relay_client.py` | One Relay request over mutual TLS. Separates *not delivered* (`RelayUnavailable`), *outcome unknown* (`RelayOutcomeUnknown`) and *rejected* (`RelayRejected`). | standard library |
 | `ipad_commands.py` | Builds the commands that run on the iPad: plain Python, and the journal runner with redaction, stages, progress, checkpoints and optional tracemalloc. | standard library |
 | `executor.py` | `run_ipad` with journal-based recovery; `run_local` in a child process with the same helpers and Windows peak-memory counters. | standard library |
-| `task_store.py` | SQLite (WAL) task table: queue, idempotency keys, results, metrics, history. | standard library |
+| `task_store.py` | SQLite (WAL) task table: atomic claims, owner leases, idempotency keys, results, metrics, transition history, schema migration. | standard library |
 | `scheduler.py` | Device and algorithm choice under seven policies, from measured cost defaults, history, capabilities and live resources. | standard library |
 | `partition.py` | Chunk planning, device assignment, reducers, digests, tolerance comparison, borderline detection. | standard library |
-| `jobs.py` | `JobRunner` (PC and iPad at once, iPad serial, resumable) and `Dispatcher` (queue worker with startup recovery). | standard library |
+| `jobs.py` | `JobRunner` (PC and iPad at once, iPad serial, resumable, fallback supersedes) and `Dispatcher` (queue worker with lease-based recovery). | standard library |
 | `capabilities.py` | Runs small checked computations per library and stores results with an environment fingerprint. | standard library |
 | `resources.py` | PC: Windows APIs and nvidia-smi. iPad: a probe script. Every value is labelled measured, estimated or unavailable. | standard library |
 | `transfer.py` | Upload and download between allowed PC folders and the iPad workspace. | standard library |
@@ -62,9 +62,40 @@ refuses a task id it has already seen.
 A network timeout is never treated as failure, and a task with unknown side effects is never retried
 automatically.
 
-States in the local store are `queued`, `sent`, `done`, `failed`, `interrupted`, `unknown` and
-`cancelled`. On startup the dispatcher reconciles `sent` and `unknown` iPad tasks with their journals.
-Only a `missing` task is queued again.
+### The local task store
+
+| State | Meaning | Who may move it on |
+|---|---|---|
+| `queued` | waiting for a dispatcher; only `ipad_submit` tasks are ever queued | any dispatcher, by an atomic claim |
+| `sent` | held by one server (its owner) under a lease that the owner renews every few seconds | only the owner; another server only after the lease expires |
+| `done` / `failed` | finished; the exit status and output are stored | final |
+| `interrupted` | stopped without finishing; side effects unknown | final, never re-run automatically |
+| `unknown` | sent, outcome not yet read | reconciled with the iPad journal later, never re-run |
+| `unavailable` | never delivered (iPad unreachable) | safe to send again on an explicit re-run; never claimed by a dispatcher |
+| `superseded` | another task produced its result (`superseded_by`), for example the PC after a fallback | final |
+| `cancelled` | cancelled before delivery | final |
+
+- Tasks have a dispatch mode. `queue` tasks come from `ipad_submit` and are claimed by dispatchers.
+  `inline` tasks are run by the code that created them (`compute_*`, hybrid jobs) and are never
+  claimed by a dispatcher. This is what stops a job's chunk from running a second time behind the job.
+- **Claiming is atomic in the database.** The SELECT and a conditional UPDATE run inside one
+  `BEGIN IMMEDIATE` transaction, so two connections or processes can never claim the same task.
+  The earlier process-local lock did not protect separate processes.
+- **Ownership.** Every server has an owner id. Results are recorded only by the current owner
+  (`UPDATE … WHERE state = 'sent' AND owner = ?`). A late result from a server that lost its lease
+  is kept as a history note, not applied.
+- **Recovery only touches orphans.** Several MCP servers can share the database (several clients,
+  or a restart while the old process lingers). A server recovers a task only after its owner has
+  stopped renewing the lease (60 s by default), never a live server's work. It re-checks every lease
+  period. A task row written by version 2.0 has no owner; it is treated as orphaned only after an hour.
+- **Fallback supersedes.** When the PC recomputes a chunk the iPad could not run, the iPad task
+  becomes `superseded`, pointing at the PC task. It can never be claimed or sent later. Running the
+  job again reuses the PC result.
+- **History.** Every transition is written to `task_events` in the same transaction as the state
+  change. `ipad_progress` shows the last 20.
+- **Migration.** Opening a version 2.0 database adds columns and tables and sets `user_version = 2`.
+  A copy is saved first as `tasks.sqlite3.bak-v1`. The change only adds things, so a 2.0 server can
+  still open the file; to roll back fully, stop the servers and copy the backup over `tasks.sqlite3`.
 
 ## Two a-Shell limits found while building this
 
