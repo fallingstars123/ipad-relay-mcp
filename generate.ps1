@@ -7,6 +7,16 @@ $ErrorActionPreference = 'Stop'
 $openssl = (Get-Command openssl.exe -ErrorAction SilentlyContinue).Source
 if (!$openssl) { $openssl = Join-Path $env:ProgramFiles 'Git\usr\bin\openssl.exe' }
 if (!(Test-Path $openssl)) { throw 'Install OpenSSL 3 or Git for Windows first.' }
+# SHA-256 through .NET directly. Get-FileHash lives in a script module that Windows PowerShell 5.1
+# cannot load when it inherits PowerShell 7's PSModulePath (for example when started from pwsh,
+# an IDE or an agent), so it is avoided. Nothing here changes PowerShell's own configuration.
+function Get-RelaySha256([string]$Path) {
+    $full = (Resolve-Path -LiteralPath $Path).ProviderPath
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { $bytes = $sha.ComputeHash([System.IO.File]::ReadAllBytes($full)) } finally { $sha.Dispose() }
+    ([System.BitConverter]::ToString($bytes)) -replace '-', ''
+}
+
 function Invoke-RelayOpenSSL {
     & $openssl @args
     if ($LASTEXITCODE) { throw 'OpenSSL failed' }
@@ -102,6 +112,6 @@ try {
     Invoke-RelayOpenSSL req -x509 -newkey rsa:2048 -nodes -keyout client-ca.key -out client-ca.pem -days 3650 -subj '/CN=relay client CA' -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign'
     New-ClientCert client.key client.pem
     Invoke-RelayOpenSSL x509 -in client-ca.pem -outform DER -out .relay-client-ca.der
-    Get-FileHash .relay-client-ca.der
+    Write-Host "SHA256 $(Get-RelaySha256 .relay-client-ca.der)  .relay-client-ca.der"
     Write-Host "Transfer ONLY $base\.relay-client-ca.der"
 } finally { Pop-Location }
