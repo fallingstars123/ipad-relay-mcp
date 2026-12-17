@@ -2,6 +2,59 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
+## 2.1.0 — PC memory, Unity builds and the iPad GPU (unreleased, in review)
+
+Based on 2.0.0 with the review fixes. Details: [docs/UNITY_MEMORY.en.md](docs/UNITY_MEMORY.en.md).
+
+### Windows memory
+- `winmon.py` (ctypes only) reads the following:
+  - physical memory and commit separately, plus cache and kernel pools
+  - CPU
+  - process trees with private bytes, working sets, peaks and command lines
+  - GPU engine use and dedicated/shared GPU memory (PDH)
+  - disk activity, paging rate, page file use, the compression store, and free space on fixed drives
+
+  Trees sum private bytes, so shared pages are not counted twice, and a creation-time check guards against reused pids.
+- `pressure.py` sets the levels NORMAL <70%, MODERATE 70–80%, HIGH 80–90% and CRITICAL >90%.
+  - Low available memory, commit near its limit, or a rising trend also raise the level.
+  - The level rises at once and falls one step at a time, with a 5-point margin and a 30 s dwell.
+  - Thresholds can be set with `IPAD_RELAY_PRESSURE` or `pressure.json`.
+  - A background sampler reads memory every 5 s.
+- Pressure steers the system:
+  - The scheduler applies `balanced` as `memory_first` under HIGH, and blocks heavy local candidates under CRITICAL (`local_only` is respected, with a warning).
+  - The queue runs half the local workers under HIGH and one under CRITICAL.
+  - `ipad_submit` takes `peak_mib` and `optional`: optional tasks wait under HIGH, and declared-heavy tasks wait under CRITICAL. Waiting tasks stay queued.
+- Task database schema 3 (`peak_mib`, `optional`), with a `.bak-v2` backup. 2.0 code still opens it.
+
+### Unity builds
+- `unity_build_status` classifies Unity process trees (bee, il2cpp, clang, wasm-ld, wasm-opt, shader compiler, dotnet, Emscripten node/python). It infers the stage from the tools using CPU.
+- `unity_build_memory_profile` observes a running build read-only and records duration and peak memory per stage.
+- `unity_build_analyze` covers Bee actions, slow actions, imports, results and tool exit codes; paths are redacted.
+- `unity_build_recommend` gives advice only.
+- `unity_build_queue` plans by default and runs only with `start=True`.
+  - Only projects in `IPAD_RELAY_UNITY_PROJECTS`; only documented 6000.3 flags.
+  - A system-wide lock lets one orchestrated build run at a time.
+  - Admission checks memory, commit headroom and other batch builds.
+  - It waits and never kills; each build is profiled, and the history sets the next estimate.
+- Measured: a WebGL build peaked at 7.9 GiB private memory in wasm-opt (wasm-opt alone 4.0 GiB) and left 1.0 GiB available.
+
+### iPad Metal GPU
+- Six predefined float32 kernels: fbm terrain noise, distance field, separable blur, matmul, mandelbrot, particles.
+  - Each is checked against a NumPy float32 reference: bit-exact, except matmul (rigorous float32 error bound) and distance field (≤ 3 ulp, measured 0).
+  - No Metal source is accepted. float64 is refused, never converted.
+  - The module is uploaded once per version; buffers are capped; optional selectors are checked first.
+  - CPU fallback is opt-in.
+- `ipad_metal_compute` can write the result (RAW16, PNG, R32, NPY) into a Unity project's `Assets/`.
+  - It never overwrites different content without `overwrite=True` and never touches `.meta`/GUIDs.
+  - Identical files are skipped.
+  - The iPad file's SHA-256 is compared before any transfer.
+- Measured on the A12Z (iPad GPU kernel / iPad CPU NumPy / PC CPU NumPy, same SHA-256 on all three):
+  - fbm 2049² ×8 octaves: 4.9 ms / 1.54 s / 4.06 s, and the PC run peaked at 1,032 MiB private.
+  - Bringing the float32 result back took 13.2 s; as 16-bit RAW, the whole trip took 8.2–8.5 s.
+
+### Other
+- 30 tools. `check_mcp.py --v21`. Tests: 146.
+
 ## 2.0.0 — distributed computing (unreleased, in review)
 
 ### Fixes from the independent review

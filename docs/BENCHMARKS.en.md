@@ -138,3 +138,16 @@ python bench\report.py
 | pc_only | 1.59 (1.55–1.62) | 3.13 / 0.00 | yes |
 | ipad_only | 2.64 (2.61–2.71) | 0.00 / 2.61 | yes |
 | hybrid_50_50 | 1.35 (1.28–1.46) | 1.58 / 1.32 | yes |
+
+### iPad Metal GPU kernels (2.1)
+
+2026-12-16, through `ipad_metal_benchmark`. Raw: [v21_metal.json](../bench/results/v21_metal.json). Outputs were identical (SHA-256) on the iPad GPU, the iPad CPU and the PC CPU. More context in [UNITY_MEMORY.en.md](UNITY_MEMORY.en.md#ipad-metal-backend).
+
+| Workload | iPad GPU kernel | PC waits | iPad CPU NumPy | PC CPU NumPy | PC peak private (PC run) |
+|---|---:|---:|---:|---:|---:|
+| fbm 2049², 8 octaves | 4.9 ms | 0.88 s | 1.54 s | 4.06 s | 1,032 MiB |
+| distance field 1024², 256 points | 6.2 ms | 0.48 s | 0.42 s | 0.66 s | 648 MiB |
+| mandelbrot 2048×1536, 256 iterations | 6.3 ms | 0.63 s | 7.47 s | 13.97 s | 739 MiB |
+| matmul 1024³ | 34 ms | 0.49 s | | | |
+
+Returning a 16.8 MB float32 array took 13.2 s, which outweighs the compute. Return 16-bit data, tiles or statistics.

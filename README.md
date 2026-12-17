@@ -8,7 +8,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 
 把适合独立运行的 Python 计算交给 iPad。电脑端支持直接发送脚本，也可以用 Codex 等 MCP 客户端调用以下工具：
 
-**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器，共 20 个工具：
+**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器。**2.1 版**新增 Windows 内存监控、内存压力等级、Unity 构建分析与编排，以及经过验证的 iPad Metal GPU 后端（[详情](docs/UNITY_MEMORY.md)）。共 30 个工具：
 
 | 类别 | 工具 |
 |---|---|
@@ -17,6 +17,9 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 | 队列 | `ipad_submit`、`ipad_progress`、`ipad_cancel`（可取消排队中和本地的任务；Relay 无法取消正在运行的 iPad 任务） |
 | 文件 | `ipad_upload`、`ipad_download`、`ipad_cleanup`（设置 `IPAD_RELAY_ALLOWED_DIRS` 之前关闭） |
 | 计算 | `compute_local`、`compute_remote`、`compute_recommend`、`compute_auto`、`compute_hybrid`、`compute_benchmark` |
+| 电脑内存（2.1） | `system_memory_status`（内存、提交量和压力等级）、`system_resource_report` |
+| Unity 构建（2.1） | `unity_build_status`、`unity_build_memory_profile`、`unity_build_analyze`、`unity_build_recommend`、`unity_build_queue`（默认只给计划；传入 `start=True` 才运行） |
+| iPad GPU（2.1） | `ipad_gpu_capabilities`、`ipad_metal_compute`、`ipad_metal_benchmark`（预定义的 float32 内核，每次都与 NumPy 比对） |
 | 实验 | `ipad_codex_task`（默认关闭；在 iPadOS 上被阻止，见[研究笔记](docs/RESEARCH.md)） |
 
 - 每次 iPad 运行都有日志。连接中断时，服务器读取日志：
@@ -28,8 +31,10 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
   - `performance_first`、`memory_first`、`cpu_relief`、`balanced`、`local_only`、`ipad_only` 或 `hybrid`
   - 依据电脑实时内存和 CPU、iPad 经测试的能力以及耗时历史
   - 受保护的任务（训练、渲染、交互或引擎工作）始终留在电脑上
+- 电脑内存压力（NORMAL、MODERATE、HIGH、CRITICAL，带迟滞）会影响调度和队列：HIGH 和 CRITICAL 时启动的本地任务更少，耗内存的任务会等待。不会修改 Windows 或 Unity 设置，也绝不终止进程。
+- Unity 构建：实测一次 WebGL 构建在 wasm-opt 阶段私有内存峰值达 7.9 GiB，可用内存只剩 1 GiB。`unity_build_queue` 让请求的构建依次进行，只在内存允许时启动，并剖析每个阶段。
 
-文档：[架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
+文档：[内存、Unity 与 iPad GPU（2.1）](docs/UNITY_MEMORY.md) · [架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
 
 **先分块。** 如果目标只是降低电脑峰值内存，在电脑上分块处理通常比交给 iPad 更好。[后续实测](#后续实测分块与真实峰值内存)中，分块把电脑工作集峰值从 123 MiB 降到 30 MiB，与直接调用 Relay 的客户端本身相当，端到端也更快。电脑 CPU 正忙于其他工作，且任务能就地生成样本、只返回少量结果（分块统计、参数模拟等）时，再交给 iPad。不能扩展显存、合并内存或直接读取电脑路径。
 
@@ -103,7 +108,7 @@ $env:IPAD_IP = '192.0.2.10'
 - 带跨设备校验的混合任务
 - 基准测试、清理，以及 `ipad_codex_task` 的预期拒绝
 
-先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具；`check_mcp.py --multi` 检查共享同一队列的两个服务器是否每个任务只运行一次。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
+先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具；`check_mcp.py --multi` 检查共享同一队列的两个服务器是否每个任务只运行一次；`check_mcp.py --v21` 检查内存和 Unity 工具（只读）以及 iPad 上的全部 Metal 内核。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
 
 ## Codex 和命令行
 
@@ -142,6 +147,7 @@ python -m unittest discover -s tests
 - TLS 验证 relay.local 和已导入的服务端证书，另需客户端证书与 Token。不要关闭验证。客户端证书有效期一年，到期前用 `.\generate.ps1 -Renew` 更新。
 - **授权 Python 等于允许以 a-Shell 权限运行代码**，包含访问应用文件、凭据和网络，也包括 `.relay.json` 中的 Relay Token。只连接可信客户端，审核模型生成的代码。若由 AI 代理调用 `ipad_python`，请保留客户端的工具批准提示，或明确接受模型生成的代码以这些权限运行。输出替换不能保证拦截敏感数据。不要将密钥、Token、配置文件或日志发到 Issues。
 - 在 `IPAD_RELAY_ALLOWED_DIRS` 指定允许的文件夹之前，文件传输保持关闭，而且始终拒绝看起来像凭据的文件。详见[安全](docs/SECURITY.md)。
+- 在 `IPAD_RELAY_UNITY_PROJECTS` 列出项目之前，Unity 构建和资源写入保持关闭。资源只写入 `Assets/`；不传 `overwrite=True` 时绝不覆盖不同的内容；从不改动 `.meta` 文件。
 - 用 `codex mcp remove ipad_relay` 移除注册。可从 Windows 凭据管理器删除对应的 aShellRelay 凭据。
 
 独立客户端项目，依赖 a-Shell 提供的 Relay。许可见 [MIT](LICENSE)。

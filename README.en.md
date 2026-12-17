@@ -6,7 +6,7 @@
 
 Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay). Send a script directly or use the local stdio Model Context Protocol (MCP) server with Codex or another MCP client.
 
-**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. It has 20 tools:
+**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. **Version 2.1** adds Windows memory monitoring, memory pressure levels, Unity build analysis and orchestration, and a validated iPad Metal GPU backend ([details](docs/UNITY_MEMORY.en.md)). It has 30 tools:
 
 | Group | Tools |
 |---|---|
@@ -15,6 +15,9 @@ Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com
 | Queue | `ipad_submit`, `ipad_progress`, `ipad_cancel` (queued and local tasks; Relay cannot cancel a running iPad task) |
 | Files | `ipad_upload`, `ipad_download`, `ipad_cleanup` (off until `IPAD_RELAY_ALLOWED_DIRS` is set) |
 | Compute | `compute_local`, `compute_remote`, `compute_recommend`, `compute_auto`, `compute_hybrid`, `compute_benchmark` |
+| PC memory (2.1) | `system_memory_status` (memory, commit and the pressure level), `system_resource_report` |
+| Unity builds (2.1) | `unity_build_status`, `unity_build_memory_profile`, `unity_build_analyze`, `unity_build_recommend`, `unity_build_queue` (plans by default; runs only with `start=True`) |
+| iPad GPU (2.1) | `ipad_gpu_capabilities`, `ipad_metal_compute`, `ipad_metal_benchmark` (predefined float32 kernels, each checked against NumPy) |
 | Experimental | `ipad_codex_task` (off by default; blocked on iPadOS, see [Research](docs/RESEARCH.en.md)) |
 
 - Every iPad run is journaled. If the connection breaks, the server reads the journal:
@@ -26,8 +29,10 @@ Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com
   - `performance_first`, `memory_first`, `cpu_relief`, `balanced`, `local_only`, `ipad_only` or `hybrid`
   - the decision uses live PC memory and CPU, tested iPad capabilities and timing history
   - protected work (training, rendering, interactive or engine work) always stays on the PC
+- PC memory pressure (NORMAL, MODERATE, HIGH, CRITICAL, with hysteresis) steers scheduling and the queue: under HIGH and CRITICAL fewer local tasks start and memory-heavy ones wait. Nothing changes Windows or Unity settings, and no process is ever stopped.
+- Unity builds: a measured WebGL build peaked at 7.9 GiB private memory in wasm-opt and left 1 GiB available. `unity_build_queue` runs requested builds one at a time, only when memory allows, and profiles each stage.
 
-Documentation: [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
+Documentation: [Memory, Unity and iPad GPU (2.1)](docs/UNITY_MEMORY.en.md) · [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
 [Benchmarks](docs/BENCHMARKS.en.md) · [Research: iPad GPU and Codex](docs/RESEARCH.en.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.en.md) · [Changelog](CHANGELOG.en.md)
 
@@ -121,7 +126,7 @@ The direct test should print 5050 in `stdout`. `check_mcp.py` starts the server 
 - a hybrid job with a cross-device check
 - a benchmark, cleanup, and the expected refusal of `ipad_codex_task`
 
-Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad, and `check_mcp.py --multi` to check that two servers sharing one queue run each task exactly once.
+Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad, `check_mcp.py --multi` to check that two servers sharing one queue run each task exactly once, and `check_mcp.py --v21` to check the memory and Unity tools (read-only) and every Metal kernel on the iPad.
 
 ## Codex and command-line usage
 
@@ -162,6 +167,7 @@ python -m unittest discover -s tests
 - Never expose the Relay port to the public internet. Run `relay off` on the iPad when finished.
 - Only connect trusted clients. Output redaction cannot guarantee that secrets stay hidden. Keep keys, tokens, configuration files and logs out of Git and public issues.
 - File transfer is off until `IPAD_RELAY_ALLOWED_DIRS` names the folders it may use, and it always refuses credential-like files. See [Security](docs/SECURITY.en.md).
+- Unity builds and writing assets are off until `IPAD_RELAY_UNITY_PROJECTS` names the projects. Assets are written only under `Assets/`, never over different content without `overwrite=True`, and `.meta` files are never touched.
 - Run `codex mcp remove ipad_relay` to unregister the server. Delete the corresponding aShellRelay entry in Windows Credential Manager to remove the saved credential.
 
 This independent client uses the Relay service provided by a-Shell. Released under the [MIT License](LICENSE).

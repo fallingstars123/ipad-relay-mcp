@@ -2,6 +2,59 @@
 
 **简体中文** · [English](CHANGELOG.en.md)
 
+## 2.1.0 — 电脑内存、Unity 构建与 iPad GPU（未发布，审阅中）
+
+基于 2.0.0 及审阅修复。详见 [docs/UNITY_MEMORY.md](docs/UNITY_MEMORY.md)。
+
+### Windows 内存
+- `winmon.py`（只用 ctypes）读取以下数据：
+  - 物理内存和提交量（分开报告），以及缓存和内核池
+  - CPU
+  - 进程树，含私有字节、工作集、峰值和命令行
+  - GPU 引擎占用和专用/共享显存（PDH）
+  - 磁盘活动、换页速率、页面文件占用、压缩存储和固定磁盘的剩余空间
+
+  进程树按私有字节求和，共享页不会重复计算；用创建时间检查防止进程号复用。
+- `pressure.py` 设定的等级为 NORMAL <70%、MODERATE 70–80%、HIGH 80–90%、CRITICAL >90%。
+  - 可用内存过低、提交量接近上限或负载持续上升时，也会提高等级。
+  - 等级上升立即生效，下降时每次一级，需留出 5 个百分点余量并保持 30 秒。
+  - 阈值可通过 `IPAD_RELAY_PRESSURE` 或 `pressure.json` 设置。
+  - 后台采样器每 5 秒读一次内存。
+- 压力会影响整个系统：
+  - 调度器在 HIGH 时把 `balanced` 按 `memory_first` 处理；在 CRITICAL 时阻止耗内存的本地方案（尊重 `local_only`，但给出警告）。
+  - 队列在 HIGH 时只用一半本地工作进程，CRITICAL 时只用一个。
+  - `ipad_submit` 新增 `peak_mib` 和 `optional`：HIGH 时可选任务等待，CRITICAL 时声明为耗内存的任务也等待。等待的任务留在队列中。
+- 任务数据库升级到第 3 版（`peak_mib`、`optional`），迁移前备份为 `.bak-v2`。2.0 代码仍能打开新数据库。
+
+### Unity 构建
+- `unity_build_status` 按工具识别 Unity 进程树（bee、il2cpp、clang、wasm-ld、wasm-opt、着色器编译器、dotnet、Emscripten 的 node/python），并根据占用 CPU 的工具推断阶段。
+- `unity_build_memory_profile` 以只读方式观测正在运行的构建，记录每个阶段的时长和内存峰值。
+- `unity_build_analyze` 分析 Bee 动作、慢动作、导入、构建结果和工具退出码；路径会脱敏。
+- `unity_build_recommend` 只给建议。
+- `unity_build_queue` 默认只给计划，传入 `start=True` 才运行。
+  - 只构建 `IPAD_RELAY_UNITY_PROJECTS` 中的项目，只使用 6000.3 文档中的参数。
+  - 系统级锁保证同一时间只运行一个编排构建。
+  - 放行前检查内存、剩余提交量和其他批处理构建。
+  - 只等待、绝不终止进程；每次构建都会被剖析，历史数据用于下一次预估。
+- 实测：一次 WebGL 构建在 wasm-opt 阶段私有内存峰值 7.9 GiB（仅 wasm-opt 就有 4.0 GiB），可用内存只剩 1.0 GiB。
+
+### iPad Metal GPU
+- 六个预定义的 float32 内核：fbm 地形噪声、距离场、可分离模糊、matmul、mandelbrot、粒子。
+  - 每个都与 NumPy float32 参考实现比对：除 matmul（严格的 float32 误差界）和距离场（≤ 3 ulp，实测为 0）外都逐位一致。
+  - 不接受 Metal 源代码。拒绝 float64，绝不转换。
+  - 模块每个版本只上传一次；缓冲区有上限；可选选择器会先检查。
+  - CPU 回退需要显式开启。
+- `ipad_metal_compute` 可以把结果（RAW16、PNG、R32、NPY）写入 Unity 项目的 `Assets/`。
+  - 不传 `overwrite=True` 时绝不覆盖不同的内容，也从不改动 `.meta` 和 GUID。
+  - 内容相同的文件会被跳过。
+  - 传输前先比较 iPad 上文件的 SHA-256。
+- A12Z 实测（iPad GPU 内核 / iPad CPU NumPy / PC CPU NumPy，三者 SHA-256 相同）：
+  - fbm 2049²×8 个八度：4.9 毫秒 / 1.54 秒 / 4.06 秒，PC 运行时私有内存峰值 1,032 MiB。
+  - 把 float32 结果传回 PC 用了 13.2 秒；改用 16 位 RAW 时，整个流程只需 8.2–8.5 秒。
+
+### 其他
+- 30 个工具。新增 `check_mcp.py --v21`。测试：146 个。
+
 ## 2.0.0 — 分布式计算（未发布，审阅中）
 
 ### 独立审阅后的修复

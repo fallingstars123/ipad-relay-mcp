@@ -123,3 +123,16 @@ python bench\report.py
 | pc_only | 1.59 (1.55–1.62) | 3.13 / 0.00 | 是 |
 | ipad_only | 2.64 (2.61–2.71) | 0.00 / 2.61 | 是 |
 | hybrid_50_50 | 1.35 (1.28–1.46) | 1.58 / 1.32 | 是 |
+
+### iPad Metal GPU 内核（2.1）
+
+2026-12-16，通过 `ipad_metal_benchmark` 测得。原始数据：[v21_metal.json](../bench/results/v21_metal.json)。iPad GPU、iPad CPU 和电脑 CPU 的输出完全一致（SHA-256 相同）。更多说明见 [UNITY_MEMORY.md](UNITY_MEMORY.md#ipad-metal-后端)。
+
+| 工作负载 | iPad GPU 内核 | 电脑等待 | iPad CPU NumPy | 电脑 CPU NumPy | 电脑运行时私有内存峰值 |
+|---|---:|---:|---:|---:|---:|
+| fbm 2049²，8 个八度 | 4.9 毫秒 | 0.88 秒 | 1.54 秒 | 4.06 秒 | 1,032 MiB |
+| 距离场 1024²，256 个点 | 6.2 毫秒 | 0.48 秒 | 0.42 秒 | 0.66 秒 | 648 MiB |
+| mandelbrot 2048×1536，256 次迭代 | 6.3 毫秒 | 0.63 秒 | 7.47 秒 | 13.97 秒 | 739 MiB |
+| matmul 1024³ | 34 毫秒 | 0.49 秒 | | | |
+
+把 16.8 MB 的 float32 数组传回电脑用了 13.2 秒，比计算本身耗时得多。请返回 16 位数据、分块或统计量。
