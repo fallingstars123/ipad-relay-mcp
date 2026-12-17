@@ -42,7 +42,7 @@ STATES = ("queued", "sent", "done", "failed", "interrupted", "unknown", "unavail
 FINAL = ("done", "failed", "interrupted", "superseded", "cancelled")
 TARGETS = ("ipad", "local")
 DISPATCH = ("queue", "inline")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 LEASE_S = 60.0
 LEGACY_GRACE_S = 3600.0  # a v2.0 row has no owner: only treat it as orphaned after an hour
 
@@ -73,6 +73,7 @@ CREATE INDEX IF NOT EXISTS tasks_kind ON tasks(kind, target, state)
 
 _ADD_COLUMNS = (("dispatch", "TEXT NOT NULL DEFAULT 'queue'"), ("owner", "TEXT"), ("lease_until", "REAL"),
                 ("superseded_by", "TEXT"))
+_ADD_COLUMNS_V3 = (("peak_mib", "REAL"), ("optional", "INTEGER NOT NULL DEFAULT 0"))
 
 _SCHEMA_V2 = """
 CREATE TABLE IF NOT EXISTS task_events (
@@ -133,15 +134,16 @@ class TaskStore:
 
     # ------------------------------------------------------------ setup
     def _migrate(self):
-        """Create or upgrade the schema. A v1 (version 2.0) database is copied to
-        <name>.bak-v1 first. The upgrade only adds columns and tables, so a 2.0 server can
+        """Create or upgrade the schema. An older database is copied to <name>.bak-v<old>
+        first (bak-v1 for a version 2.0 file). The upgrade only adds columns and tables, so a 2.0 server can
         still read the file (see docs/TROUBLESHOOTING for rolling back)."""
         with self._lock:
             if self._db.execute("PRAGMA user_version").fetchone()[0] >= SCHEMA_VERSION:
                 return
             has_tasks = self._db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='tasks'").fetchone()
-            backup = self.path.with_name(self.path.name + ".bak-v1")
+            current = self._db.execute("PRAGMA user_version").fetchone()[0]
+            backup = self.path.with_name(self.path.name + f".bak-v{max(1, current)}")
             if has_tasks and not backup.exists():
                 dest = sqlite3.connect(str(backup))
                 try:
@@ -150,7 +152,8 @@ class TaskStore:
                     dest.close()
             self._db.execute("BEGIN IMMEDIATE")
             try:
-                if self._db.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:  # another process may have won
+                version = self._db.execute("PRAGMA user_version").fetchone()[0]  # another process may have won
+                if version < 2:
                     for stmt in _statements(_SCHEMA_V1):
                         self._db.execute(stmt)
                     cols = {r["name"] for r in self._db.execute("PRAGMA table_info(tasks)")}
@@ -161,6 +164,12 @@ class TaskStore:
                         self._db.execute(stmt)
                     # A 2.0 server recorded its direct runs as already sent (attempts 0): mark them inline.
                     self._db.execute("UPDATE tasks SET dispatch = 'inline' WHERE state != 'queued' AND attempts = 0")
+                if version < 3:
+                    cols = {r["name"] for r in self._db.execute("PRAGMA table_info(tasks)")}
+                    for name, decl in _ADD_COLUMNS_V3:
+                        if name not in cols:
+                            self._db.execute(f"ALTER TABLE tasks ADD COLUMN {name} {decl}")
+                if version < SCHEMA_VERSION:
                     self._db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
                 self._db.execute("COMMIT")
             except BaseException:
@@ -245,7 +254,7 @@ class TaskStore:
 
     # ------------------------------------------------------------ create and read
     def submit(self, code: str, *, target: str = "ipad", kind: str = "adhoc", task_id=None,
-               idempotency_key=None, measure=False, meta=None, state="queued"):
+               idempotency_key=None, measure=False, meta=None, state="queued", peak_mib=None, optional=False):
         """Create a task. Return (task, created).
 
         state="queued": a dispatch="queue" task for the dispatchers.
@@ -279,11 +288,12 @@ class TaskStore:
             now = time.time()
             db.execute(
                 "INSERT INTO tasks (id, idempotency_key, kind, target, state, code, code_sha256, measure, meta,"
-                " created, started, attempts, dispatch, owner, lease_until)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " created, started, attempts, dispatch, owner, lease_until, peak_mib, optional)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (tid, idempotency_key, kind, target, state, code, digest, int(bool(measure)), json.dumps(meta or {}),
                  now, now if owned else None, 1 if owned else 0, dispatch,
-                 self.owner if owned else None, now + self.lease_s if owned else None))
+                 self.owner if owned else None, now + self.lease_s if owned else None,
+                 None if peak_mib is None else float(peak_mib), int(bool(optional))))
             self._event(db, tid, None, state, f"created ({dispatch})")
             task = self._get(db, tid)
         if owned:
@@ -328,13 +338,21 @@ class TaskStore:
                 (task_id,))]
 
     # ------------------------------------------------------------ transitions
-    def claim_next(self, target="ipad"):
+    def claim_next(self, target="ipad", max_peak_mib=None, include_optional=True):
         """Atomically claim the oldest queued task for target and return it, or None.
-        The SELECT and the conditional UPDATE run in one BEGIN IMMEDIATE transaction."""
+        The SELECT and the conditional UPDATE run in one BEGIN IMMEDIATE transaction.
+        max_peak_mib skips tasks declared heavier (tasks without an estimate are taken);
+        include_optional=False skips tasks submitted as optional."""
         now = time.time()
+        where, args = "", [target]
+        if max_peak_mib is not None:
+            where += " AND (peak_mib IS NULL OR peak_mib <= ?)"
+            args.append(float(max_peak_mib))
+        if not include_optional:
+            where += " AND optional = 0"
         with self._tx() as db:
-            row = db.execute("SELECT id FROM tasks WHERE state = 'queued' AND target = ? AND dispatch = 'queue' "
-                             "ORDER BY created, rowid LIMIT 1", (target,)).fetchone()
+            row = db.execute("SELECT id FROM tasks WHERE state = 'queued' AND target = ? AND dispatch = 'queue'"
+                             + where + " ORDER BY created, rowid LIMIT 1", args).fetchone()
             if row is None:
                 return None
             cur = db.execute("UPDATE tasks SET state = 'sent', owner = ?, lease_until = ?, started = ?, "

@@ -31,6 +31,29 @@
 
 `%LOCALAPPDATA%\aShellRelay\logs\ipad-relay.log` 记录任务 ID、结果和恢复决定（不含代码和令牌）。用 `IPAD_RELAY_LOG_LEVEL=DEBUG` 提高详细程度，或用 `OFF` 关闭日志文件。
 
+## 内存、Unity 与 Metal（2.1）
+
+| 现象 | 原因 | 处理方法 |
+|---|---|---|
+| 本地队列任务一直是 `queued` | 内存压力为 HIGH（可选任务等待）或 CRITICAL（`peak_mib` 超过 256 的任务等待） | `system_memory_status` 会显示等级和原因。压力下降后任务会启动，不会被丢弃。 |
+| 释放内存后压力仍是 HIGH | 迟滞：需低于阈值 5 个百分点并保持 30 秒，每次降一级 | 稍等，或调整 `IPAD_RELAY_PRESSURE`（例如 `{"hysteresis": 3, "min_dwell_s": 15}`）。 |
+| `unity_build_queue` 提示构建已关闭 | 没有设置 `IPAD_RELAY_UNITY_PROJECTS` | 把项目文件夹加入服务器的环境变量（多个条目用 `;` 分隔）。 |
+| 排队的构建一直 `waiting for memory` | 有其他批处理构建，或压力为 HIGH/CRITICAL，或剩余提交量低于预估 | 请自行结束或关闭其他工作；编排器绝不终止进程。 |
+| `unity_build_memory_profile` 要求提供 pid | 有多个或没有批处理构建在运行 | 从 `unity_build_status` 获取 pid。 |
+| Metal 工具提示 `module missing` | iPad 工作区被清理过 | 下次调用时会自动重新上传。 |
+| `ipad_metal_compute` 拒绝 float64 | iPad GPU 不支持 float64 | 在 CPU 上运行 float64 任务（`compute_local` / `compute_remote`）。 |
+| 资源没有被写入 | 已存在内容不同的同名资源 | 传入 `overwrite=True`（保留 `.meta` 和 GUID）。 |
+
+## 构建工作区与传输（2.2）
+
+| 现象 | 原因 | 处理方法 |
+|---|---|---|
+| `unity_workspaces` 列出问题 | 本地工作区文件中的路径、Editor 版本或输出目录有误 | 修改 `%LOCALAPPDATA%\aShellRelay\unity_workspaces.json`；每个问题都会指出字段。 |
+| 计划显示输出被阻止 | 构建方法写入已有文件的固定目录 | 传入 `existing_output="keep_copy"`（旧文件被移走）或 `"replace"`；或让构建方法从环境变量读取目录（`output_env`）。 |
+| 构建在 `physical memory after the build's expected peak` 上等待 | 可用内存减去估算低于保留量 | 自行关闭不需要的工作，或在清楚后果的前提下降低 `reserve_mib`。只看提交余量是不够的。 |
+| 构建在 `not paging heavily` 上等待 | 可用内存很少时，电脑从磁盘读取大量页面 | 稍等；只有可用内存低于 3 GiB 时才检查换页。 |
+| iPad 上每三次 Python 调用就有一次无输出失败（`iPad step failed:` 后面没有内容） | a-Shell 的一个解释器槽位损坏，可能出现在 a-Shell 的 `Fatal Python error: _PyImport_Init` 之后，曾在极大的响应后出现 | 在 iPad 上重启 a-Shell。读取和分块存储会重试一次；其他步骤会报告失败，绝不重试。 |
+
 ## 回退
 
 - 证书：`.\generate.ps1 -Rollback` 恢复上一个客户端证书和密钥。

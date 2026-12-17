@@ -33,6 +33,29 @@ and the client certificate's expiry, and returns advice.
 `%LOCALAPPDATA%\aShellRelay\logs\ipad-relay.log` records task ids, outcomes and recovery decisions (no code,
 no tokens). Raise detail with `IPAD_RELAY_LOG_LEVEL=DEBUG`, or turn the file off with `OFF`.
 
+## Memory, Unity and Metal (2.1)
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| Local queue tasks stay `queued` | Memory pressure HIGH (optional tasks wait) or CRITICAL (tasks with `peak_mib` above 256 wait) | `system_memory_status` shows the level and why. They start when pressure drops; nothing is dropped. |
+| Pressure stays HIGH after memory was freed | Hysteresis: 5 points below the threshold for 30 s, one level at a time | Wait, or tune `IPAD_RELAY_PRESSURE` (for example `{"hysteresis": 3, "min_dwell_s": 15}`). |
+| `unity_build_queue` says builds are disabled | `IPAD_RELAY_UNITY_PROJECTS` is not set | Add the project folder (separate entries with `;`) to the server's environment. |
+| A queued build stays `waiting for memory` | Another batch build, pressure HIGH/CRITICAL, or commit headroom below the estimate | Finish or close the other work yourself; the orchestrator never stops processes. |
+| `unity_build_memory_profile` asks for a pid | Several or no batch builds are running | Take the pid from `unity_build_status`. |
+| Metal tool says `module missing` | The iPad workspace was cleaned | It is uploaded again automatically on the next call. |
+| `ipad_metal_compute` refuses float64 | The iPad GPU has no float64 | Run float64 work on a CPU (`compute_local` / `compute_remote`). |
+| An asset was not written | It exists with different content | Pass `overwrite=True` (the `.meta` and GUID are kept). |
+
+## Build workspaces and transfers (2.2)
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `unity_workspaces` lists problems | The local workspace file has a wrong path, editor version or output | Fix `%LOCALAPPDATA%\aShellRelay\unity_workspaces.json`; each problem names the field. |
+| A plan says the output is blocked | The build method writes to a fixed folder that already has files | Pass `existing_output="keep_copy"` (old files are moved aside) or `"replace"`; or let the method take its folder from a variable (`output_env`). |
+| A build waits on `physical memory after the build's expected peak` | Available memory minus the estimate is below the reserve | Close work you do not need yourself, or lower `reserve_mib` knowingly. Commit headroom alone is not enough. |
+| A build waits on `not paging heavily` | The PC reads many pages from disk while little memory is available | Wait; paging is checked only while under 3 GiB is available. |
+| Every third iPad Python call fails with no output (`iPad step failed:` and nothing after it) | One of a-Shell's interpreter slots is broken. It can follow a `Fatal Python error: _PyImport_Init` in a-Shell, seen after very large answers | Restart a-Shell on the iPad. Reads and chunk stores are retried once; other steps report the failure and are never retried. |
+
 ## Reverting
 
 - Certificates: `.\generate.ps1 -Rollback` restores the previous client certificate and key.

@@ -2,6 +2,7 @@
 
   python check_mcp.py --list   list tools only (no iPad, no token)
   python check_mcp.py --multi  two servers sharing one queue (no iPad, temporary data folder)
+  python check_mcp.py --v21    memory, Unity (read-only) and iPad Metal tools
   python check_mcp.py          also call every tool that is safe to call against the iPad,
                                then the two-server check
 
@@ -19,7 +20,10 @@ from mcp.client.stdio import stdio_client
 TOOLS = {"ipad_pwd", "ipad_python", "ipad_result", "ipad_status", "ipad_capabilities", "ipad_health",
          "ipad_resources", "ipad_submit", "ipad_progress", "ipad_cancel", "ipad_upload", "ipad_download",
          "ipad_cleanup", "compute_local", "compute_remote", "compute_auto", "compute_hybrid",
-         "compute_benchmark", "compute_recommend", "ipad_codex_task"}
+         "compute_benchmark", "compute_recommend", "ipad_codex_task",
+         "system_memory_status", "system_resource_report", "unity_build_status", "unity_build_analyze",
+         "unity_build_recommend", "unity_build_queue", "unity_build_memory_profile", "ipad_gpu_capabilities",
+         "ipad_metal_compute", "ipad_metal_benchmark", "unity_workspaces"}
 PASS = ("IPAD_IP", "LOCALAPPDATA", "IPAD_RELAY_HOME", "IPAD_RELAY_LOCAL_PYTHON", "SYSTEMROOT", "PATH")
 
 
@@ -76,9 +80,43 @@ async def multi_server_check():
     print("Two-server check passed", flush=True)
 
 
+async def v21_check(client):
+    """v2.1 tools: read-only memory and Unity views, and every Metal kernel with full
+    validation on the iPad GPU. Starts no Unity build and changes no setting."""
+    mem = await call(client, "system_memory_status", {"detail": True})
+    assert mem["pressure"]["level"] in ("NORMAL", "MODERATE", "HIGH", "CRITICAL")
+    assert mem["memory"]["commit_limit_mib"] >= mem["memory"]["commit_mib"]
+    await call(client, "unity_build_status", {})
+    await call(client, "unity_build_recommend", {})
+    plan = await client.call_tool("unity_build_queue", {"project": str(Path.cwd()), "target": "webgl",
+                                                        "execute_method": "B.Run"})
+    assert plan.isError  # no authorized Unity project in this check: refused, nothing started
+    spaces = await call(client, "unity_workspaces", {})  # read-only check of the local workspaces file
+    assert "file" in spaces
+    caps = await call(client, "ipad_gpu_capabilities", {})
+    assert caps["metal"] and caps["float64"] is False
+    for kernel, params in (("fbm", {"width": 256, "height": 256}),
+                           ("mandelbrot", {"width": 256, "height": 192, "max_iter": 128}),
+                           ("distance_field", {"width": 128, "height": 128, "points": [[3, 4], [100, 50]]}),
+                           ("blur", {"width": 128, "height": 128, "radius": 3}),
+                           ("matmul", {"m": 64, "k": 96, "n": 32}),
+                           ("particles", {"count": 4096, "steps": 50})):
+        out = await call(client, "ipad_metal_compute", {"kernel": kernel, "params": params, "validate": "full"})
+        assert out["ran_on"] == "ipad-gpu" and out["validation"]["ok"] and not out.get("error"), out
+    await call(client, "ipad_metal_compute", {"kernel": "fbm", "params": {"width": 8, "height": 8},
+                                              "precision": "float64"}, expect_error=True)
+    print("v2.1 check passed", flush=True)
+
+
 async def main():
     if "--multi" in sys.argv:
         await multi_server_check()
+        return
+    if "--v21" in sys.argv:
+        async with stdio_client(server_config()) as (reader, writer):
+            async with ClientSession(reader, writer) as client:
+                await client.initialize()
+                await v21_check(client)
         return
     async with stdio_client(server_config()) as (reader, writer):
         async with ClientSession(reader, writer) as client:
@@ -141,6 +179,8 @@ async def main():
             assert bench["outputs_agree"]
             await call(client, "ipad_cleanup", {})
             await call(client, "ipad_codex_task", {"prompt": "hello"}, expect_error=True)
+            if os.name == "nt":
+                await v21_check(client)
             print("MCP check passed", flush=True)
     await multi_server_check()
 

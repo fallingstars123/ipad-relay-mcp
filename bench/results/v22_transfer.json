@@ -1,0 +1,661 @@
+{
+ "date": "2026-12-16 21:50",
+ "conditions": "no retries in the harness, no pauses, no request alignment; fresh server and empty PC cache per round and version; versions alternate",
+ "heightmap": "2049x2049 fbm, 8 octaves, RAW16 (8,396,802 bytes)",
+ "rounds_requested": 5,
+ "baseline_ref": "6fd3b07",
+ "summary": {
+  "current": {
+   "create": {
+    "median": 3.632,
+    "min": 3.126,
+    "max": 4.217,
+    "n": 5
+   },
+   "identical_again": {
+    "median": 0.036,
+    "min": 0.028,
+    "max": 0.04,
+    "n": 5
+   },
+   "changed_seed_replace": {
+    "median": 3.545,
+    "min": 2.832,
+    "max": 4.184,
+    "n": 5
+   },
+   "region_tile_1025": {
+    "median": 1.462,
+    "min": 0.991,
+    "max": 1.756,
+    "n": 5
+   }
+  },
+  "baseline": {
+   "create": {
+    "median": 8.631,
+    "min": 8.515,
+    "max": 10.922,
+    "n": 5
+   },
+   "changed_seed_replace": {
+    "median": 8.58,
+    "min": 7.592,
+    "max": 10.949,
+    "n": 5
+   }
+  },
+  "download_only": {
+   "old_256KiB_zlib": {
+    "median": 9.198,
+    "min": 6.554,
+    "max": 9.807,
+    "n": 5
+   },
+   "new_default": {
+    "median": 2.905,
+    "min": 2.23,
+    "max": 3.63,
+    "n": 5
+   }
+  }
+ },
+ "failed_requests": [],
+ "silent_retries_by_current_version": 0,
+ "rounds": [
+  {
+   "round": 0,
+   "current": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 3.126,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011568,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 2.499,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    },
+    "identical_again": {
+     "ok": true,
+     "tool_wall_s": 0.04,
+     "error": null,
+     "ran_on": "pc-cache",
+     "cache": "hit",
+     "gpu_kernel_s": null,
+     "transfer": null,
+     "asset_action": "unchanged"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 3.539,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011572,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 2.897,
+      "silent_retries": 0
+     },
+     "asset_action": "replaced"
+    },
+    "region_tile_1025": {
+     "ok": true,
+     "tool_wall_s": 1.416,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011568,
+     "transfer": {
+      "bytes": 2101250,
+      "fetched_bytes": 2101250,
+      "reused_bytes": 0,
+      "wire_bytes": 2801668,
+      "calls": 2,
+      "codecs": {
+       "none": 1
+      },
+      "seconds": 0.785,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    }
+   },
+   "baseline": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 8.631,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.011567,
+     "transfer": null,
+     "asset_action": "created"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 8.58,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.010185,
+     "transfer": null,
+     "asset_action": "replaced"
+    }
+   },
+   "download_only": {
+    "old_256KiB_zlib": {
+     "ok": true,
+     "seconds": 9.428,
+     "calls": 34,
+     "wire_bytes": 10689776,
+     "silent_retries": 0
+    },
+    "new_default": {
+     "ok": true,
+     "seconds": 2.905,
+     "calls": 4,
+     "wire_bytes": 11195736,
+     "silent_retries": 0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 8.538,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.011568,
+     "transfer": null,
+     "asset_action": "created"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 8.353,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.009513,
+     "transfer": null,
+     "asset_action": "replaced"
+    }
+   },
+   "current": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 3.632,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.01028,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 3.038,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    },
+    "identical_again": {
+     "ok": true,
+     "tool_wall_s": 0.039,
+     "error": null,
+     "ran_on": "pc-cache",
+     "cache": "hit",
+     "gpu_kernel_s": null,
+     "transfer": null,
+     "asset_action": "unchanged"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 3.59,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.010598,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 2.915,
+      "silent_retries": 0
+     },
+     "asset_action": "replaced"
+    },
+    "region_tile_1025": {
+     "ok": true,
+     "tool_wall_s": 1.756,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.009821,
+     "transfer": {
+      "bytes": 2101250,
+      "fetched_bytes": 2101250,
+      "reused_bytes": 0,
+      "wire_bytes": 2801668,
+      "calls": 2,
+      "codecs": {
+       "none": 1
+      },
+      "seconds": 1.142,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    }
+   },
+   "download_only": {
+    "old_256KiB_zlib": {
+     "ok": true,
+     "seconds": 9.198,
+     "calls": 34,
+     "wire_bytes": 10689776,
+     "silent_retries": 0
+    },
+    "new_default": {
+     "ok": true,
+     "seconds": 3.503,
+     "calls": 4,
+     "wire_bytes": 11195736,
+     "silent_retries": 0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "current": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 3.791,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.010185,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 3.08,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    },
+    "identical_again": {
+     "ok": true,
+     "tool_wall_s": 0.036,
+     "error": null,
+     "ran_on": "pc-cache",
+     "cache": "hit",
+     "gpu_kernel_s": null,
+     "transfer": null,
+     "asset_action": "unchanged"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 4.184,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011568,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 3.481,
+      "silent_retries": 0
+     },
+     "asset_action": "replaced"
+    },
+    "region_tile_1025": {
+     "ok": true,
+     "tool_wall_s": 1.462,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.010325,
+     "transfer": {
+      "bytes": 2101250,
+      "fetched_bytes": 2101250,
+      "reused_bytes": 0,
+      "wire_bytes": 2801668,
+      "calls": 2,
+      "codecs": {
+       "none": 1
+      },
+      "seconds": 0.856,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    }
+   },
+   "baseline": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 9.843,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.010681,
+     "transfer": null,
+     "asset_action": "created"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 8.6,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.01157,
+     "transfer": null,
+     "asset_action": "replaced"
+    }
+   },
+   "download_only": {
+    "old_256KiB_zlib": {
+     "ok": true,
+     "seconds": 9.807,
+     "calls": 34,
+     "wire_bytes": 10689776,
+     "silent_retries": 0
+    },
+    "new_default": {
+     "ok": true,
+     "seconds": 3.63,
+     "calls": 4,
+     "wire_bytes": 11195736,
+     "silent_retries": 0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "baseline": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 10.922,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.010718,
+     "transfer": null,
+     "asset_action": "created"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 10.949,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.009515,
+     "transfer": null,
+     "asset_action": "replaced"
+    }
+   },
+   "current": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 4.217,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011567,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 3.566,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    },
+    "identical_again": {
+     "ok": true,
+     "tool_wall_s": 0.035,
+     "error": null,
+     "ran_on": "pc-cache",
+     "cache": "hit",
+     "gpu_kernel_s": null,
+     "transfer": null,
+     "asset_action": "unchanged"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 3.545,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.010629,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 2.846,
+      "silent_retries": 0
+     },
+     "asset_action": "replaced"
+    },
+    "region_tile_1025": {
+     "ok": true,
+     "tool_wall_s": 1.644,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011574,
+     "transfer": {
+      "bytes": 2101250,
+      "fetched_bytes": 2101250,
+      "reused_bytes": 0,
+      "wire_bytes": 2801668,
+      "calls": 2,
+      "codecs": {
+       "none": 1
+      },
+      "seconds": 1.084,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    }
+   },
+   "download_only": {
+    "old_256KiB_zlib": {
+     "ok": true,
+     "seconds": 9.049,
+     "calls": 34,
+     "wire_bytes": 10689776,
+     "silent_retries": 0
+    },
+    "new_default": {
+     "ok": true,
+     "seconds": 2.23,
+     "calls": 4,
+     "wire_bytes": 11195736,
+     "silent_retries": 0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "current": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 3.147,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.011569,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 2.521,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    },
+    "identical_again": {
+     "ok": true,
+     "tool_wall_s": 0.028,
+     "error": null,
+     "ran_on": "pc-cache",
+     "cache": "hit",
+     "gpu_kernel_s": null,
+     "transfer": null,
+     "asset_action": "unchanged"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 2.832,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.009715,
+     "transfer": {
+      "bytes": 8396802,
+      "fetched_bytes": 8396802,
+      "reused_bytes": 0,
+      "wire_bytes": 11195736,
+      "calls": 4,
+      "codecs": {
+       "none": 3
+      },
+      "seconds": 2.212,
+      "silent_retries": 0
+     },
+     "asset_action": "replaced"
+    },
+    "region_tile_1025": {
+     "ok": true,
+     "tool_wall_s": 0.991,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": "miss",
+     "gpu_kernel_s": 0.010584,
+     "transfer": {
+      "bytes": 2101250,
+      "fetched_bytes": 2101250,
+      "reused_bytes": 0,
+      "wire_bytes": 2801668,
+      "calls": 2,
+      "codecs": {
+       "none": 1
+      },
+      "seconds": 0.472,
+      "silent_retries": 0
+     },
+     "asset_action": "created"
+    }
+   },
+   "baseline": {
+    "warmup_error": null,
+    "create": {
+     "ok": true,
+     "tool_wall_s": 8.515,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.011513,
+     "transfer": null,
+     "asset_action": "created"
+    },
+    "changed_seed_replace": {
+     "ok": true,
+     "tool_wall_s": 7.592,
+     "error": null,
+     "ran_on": "ipad-gpu",
+     "cache": null,
+     "gpu_kernel_s": 0.010011,
+     "transfer": null,
+     "asset_action": "replaced"
+    }
+   },
+   "download_only": {
+    "old_256KiB_zlib": {
+     "ok": true,
+     "seconds": 6.554,
+     "calls": 34,
+     "wire_bytes": 10689776,
+     "silent_retries": 0
+    },
+    "new_default": {
+     "ok": true,
+     "seconds": 2.244,
+     "calls": 4,
+     "wire_bytes": 11195736,
+     "silent_retries": 0
+    }
+   }
+  }
+ ],
+ "notes": [
+  "tool_wall_s is what the MCP client waited for the whole request (GPU run, validation, transfer, placing the file).",
+  "Warm-up requests are untimed; they upload each version's GPU module when needed."
+ ]
+}

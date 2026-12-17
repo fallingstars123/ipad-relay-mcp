@@ -38,6 +38,25 @@ iPad 日志运行器在写入或返回任何内容之前会去掉：
 
 `%LOCALAPPDATA%\aShellRelay` 中保存证书、任务数据库（`tasks.sqlite3`，包含任务代码和输出）、`capabilities.json` 和日志（`logs\ipad-relay.log`）。日志记录任务 ID、状态和耗时，绝不记录源代码或令牌。设置 `IPAD_RELAY_LOG_LEVEL=OFF` 可关闭日志。`.gitignore` 排除了证书备份、临时密钥文件、数据库、日志和原始基准数据。
 
+## Unity 项目与 iPad GPU（2.1）
+
+- 在 `IPAD_RELAY_UNITY_PROJECTS` 列出项目文件夹之前，构建和资源写入保持关闭。日志只从这些项目、Unity 编辑器日志文件夹、服务器自己的文件夹或 `IPAD_RELAY_ALLOWED_DIRS` 中读取，分析结果中的绝对路径会替换为 `<path>`。
+- 资源只写入已授权项目的 `Assets/` 目录。规则：
+  - 不允许 `..`、隐藏或以 `~` 结尾的文件夹、`.meta` 文件或未知文件类型
+  - 不传 `overwrite=True` 时不覆盖内容不同的文件
+  - 先放在 `Temp/`，核对 SHA-256 后一步移动到位
+- 构建剖析结果只保存在服务器的本地文件夹，绝不提交。公开的数据只是不含项目名称的汇总值。
+- Metal 请求只携带参数，这些工具没有任何途径把 Metal 源代码或 Python 发送给 GPU 模块。模块以 SHA-256 标识。
+- 内存和 Unity 工具只读取系统信息，不修改任何 Windows 或 Unity 设置，也绝不终止进程。
+
+## 构建工作区（2.2）
+
+- 工作区保存在仓库之外的本地文件中（`%LOCALAPPDATA%\aShellRelay\unity_workspaces.json`）。项目路径、Editor 路径和实测证据都留在电脑上；仓库中只有通用示例。
+- 工作区只授权它自己的项目文件夹。输出目录必须是相对路径且位于该文件夹内，参考日志必须是 `.log` 或 `.txt` 文件。
+- 工作区不能设置保留的环境变量（`PATH`、`EMCC_CORES`、`BEE_BUILD_THREADS`、`BINARYEN_CORES` 等）。构建线程设置只能来自工具显式的实验参数或 16 GB 配置，并显示在每份计划中。
+- Editor 必须存在，且其版本资源必须与项目的 Unity 版本一致。
+- 默认绝不覆盖已有输出。不会终止任何进程，也绝不清理 `Library/`。
+
 ## Codex 委派
 
 `ipad_codex_task` 默认关闭，而且在当前 iPadOS 上根本无法运行：

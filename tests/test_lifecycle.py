@@ -15,6 +15,7 @@ import unittest
 from helpers import FakeTransport, ROOT
 import jobs
 import partition
+import task_store
 from task_store import OwnershipError, TaskStore, _SCHEMA_V1
 
 WORKER = str(Path(__file__).with_name("lifecycle_worker.py"))
@@ -344,7 +345,7 @@ class DatabaseTests(Base):
         legacy.commit()
         legacy.close()
         store = self.store()
-        self.assertEqual(store._db.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(store._db.execute("PRAGMA user_version").fetchone()[0], task_store.SCHEMA_VERSION)
         backup = self.db.with_name(self.db.name + ".bak-v1")
         self.assertTrue(backup.exists())
         old = sqlite3.connect(str(backup))
@@ -356,6 +357,27 @@ class DatabaseTests(Base):
         self.assertEqual(store.claim_next("ipad")["id"], "q1")
         reopened = self.store()  # opening again does not migrate twice
         self.assertEqual(reopened.get("q1")["state"], "sent")
+
+
+class MigrationV3Tests(Base):
+    def test_v2_database_gains_pressure_columns_with_backup(self):
+        first = TaskStore(self.db, heartbeat=False)
+        first.submit("print(1)", target="local")
+        first.close()
+        con = sqlite3.connect(self.db)
+        con.execute("ALTER TABLE tasks DROP COLUMN peak_mib")
+        con.execute("ALTER TABLE tasks DROP COLUMN optional")
+        con.execute("PRAGMA user_version = 2")
+        con.commit()
+        con.close()
+        store = self.store(heartbeat=False)
+        cols = {r[1] for r in store._db.execute("PRAGMA table_info(tasks)")}
+        self.assertTrue({"peak_mib", "optional"} <= cols)
+        self.assertEqual(store._db.execute("PRAGMA user_version").fetchone()[0], 3)
+        self.assertTrue(self.db.with_name(self.db.name + ".bak-v2").exists())
+        task = store.claim_next("local", max_peak_mib=10, include_optional=False)
+        self.assertIsNotNone(task)  # old rows have no estimate and are not optional
+        self.assertEqual(store.integrity(), [])
 
 
 class RedactionTests(Base):

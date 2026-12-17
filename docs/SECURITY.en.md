@@ -53,6 +53,25 @@ task code and output), `capabilities.json` and the log (`logs\ipad-relay.log`). 
 states and timings, never source code or tokens. Set `IPAD_RELAY_LOG_LEVEL=OFF` to disable it.
 `.gitignore` excludes certificate backups, temporary key files, databases, logs and raw benchmark data.
 
+## Unity projects and the iPad GPU (2.1)
+
+- Building and writing assets are off until `IPAD_RELAY_UNITY_PROJECTS` lists the project folders. Logs are read only from those projects, the Unity Editor log folder, the server's own folder or `IPAD_RELAY_ALLOWED_DIRS`, and absolute paths in analysis output are replaced with `<path>`.
+- Assets are written only under `Assets/` of an authorized project. Rules:
+  - no `..`, hidden or `~` folders, `.meta` files or unknown file types
+  - no overwrite of different content without `overwrite=True`
+  - staged in `Temp/`, checked against the SHA-256, moved in one step
+- Build profiles stay in the server's local folder and are never committed. Published numbers are aggregates without project names.
+- Metal requests carry parameters only. There is no way to send Metal source or Python to the GPU module through these tools. The module is identified by its SHA-256.
+- The memory and Unity tools read system information; they change no Windows or Unity setting and never stop a process.
+
+## Build workspaces (2.2)
+
+- Workspaces live in a local file outside the repository (`%LOCALAPPDATA%\aShellRelay\unity_workspaces.json`). Project paths, editor paths and evidence stay on the PC; the repository has only generic examples.
+- A workspace authorizes exactly its project folder. Its output folder must be relative and stay inside that folder, and its reference logs must be `.log` or `.txt` files.
+- A workspace may not set reserved environment variables (`PATH`, `EMCC_CORES`, `BEE_BUILD_THREADS`, `BINARYEN_CORES` and others). Build thread settings come only from the tool's explicit, experimental parameters or the 16 GB profile, and are shown in every plan.
+- The editor must exist and its version resource must match the project's Unity version.
+- Existing output is never overwritten by default. Nothing is killed, and `Library/` is never cleaned.
+
 ## Codex delegation
 
 `ipad_codex_task` is disabled by default, and on current iPadOS it cannot run at all:

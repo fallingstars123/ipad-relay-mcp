@@ -2,6 +2,92 @@
 
 **简体中文** · [English](CHANGELOG.en.md)
 
+## 2.2.0 — 构建工作区、16 GB 构建与更快的 GPU 传输（未发布，审阅中）
+
+基于 2.1.0。详情：[docs/UNITY_16GB.md](docs/UNITY_16GB.md)。
+
+### Unity 构建
+- 本地构建工作区（仓库之外的 `unity_workspaces.json`，或 `IPAD_RELAY_UNITY_WORKSPACES`）：
+  - 每个工作区写明项目文件夹、目标平台、构建方法、Editor、输出目录、参考日志，以及可选的实测证据
+  - 工作区会授权其项目文件夹；`IPAD_RELAY_UNITY_PROJECTS` 继续有效
+  - Editor 的版本资源必须与项目的 Unity 版本一致
+- 新增只读工具 `unity_workspaces`；服务器现有 31 个工具。
+- 输出保护：
+  - 构建方法从环境变量读取输出目录时，每次构建使用新文件夹
+  - 固定输出目录已有文件时构建被阻止，除非 `existing_output` 为 `keep_copy`（移到 `.prev-<时间>`）或 `replace`
+- 准入同时检查物理内存和提交量；16 GB 配置还检查内存趋势和换页（仅在可用内存低于 3 GiB 时）。保留量可配置（`reserve_mib`、`IPAD_RELAY_BUILD_RESERVE_MIB`）。每项检查都附带实际数值。
+- 估算：本服务器自己剖析记录中的最大值（+10 %），其次是工作区证据（+10 %，不完整时 +15 %），最后是默认值。WebGL 默认值改为 8 GiB（原为 6 GiB）。
+- 可选的 `machine_profile="16gb"`：
+  - 2 GiB 保留量，两次构建间隔 60 秒
+  - 构建编译 C++、链接或运行 wasm-opt 时，暂停本服务器的重型本地任务
+  - `BEE_BUILD_THREADS=8`（实验性）
+  - 换页监控
+  - 根据实测最大的单个编译器进程给出工作线程数建议
+- 剖析结果新增来自 Bee 跟踪的精确阶段时间、各阶段内存、每种工具的最多同时进程数和换页情况。失败或未完成的构建不再用于估算。
+- 队列计划显示命令、环境变量、输出目录、估算、当前资源、每项准入检查，以及将会发生什么。
+
+### iPad GPU 传输
+- 每次调用下载 3 MiB（原为 256 KiB），遇到 413 或响应丢失时减半；只有样本可压缩时才用 zlib。
+- 替换文件时按块复用；`region` 图块；经校验的电脑端结果缓存。
+- iPad 上的 Python 无输出退出时，读取步骤和分块存储会再执行一次；改变状态的步骤绝不重试。
+- 端到端实测：创建 8.4 MB 高度图资源 8.45 s → 3.26 s，替换 8.16 s → 2.59 s，相同请求再次发送 0.03 s。
+
+### 已核实、未改动
+- 已安装 WebGL 工具链的链接模式、线程与环境变量；各程序集生成的 C++ 及 XR 包等候选。项目设置由你决定。
+
+## 2.1.0 — 电脑内存、Unity 构建与 iPad GPU（未发布，审阅中）
+
+基于 2.0.0 及审阅修复。详见 [docs/UNITY_MEMORY.md](docs/UNITY_MEMORY.md)。
+
+### Windows 内存
+- `winmon.py`（只用 ctypes）读取以下数据：
+  - 物理内存和提交量（分开报告），以及缓存和内核池
+  - CPU
+  - 进程树，含私有字节、工作集、峰值和命令行
+  - GPU 引擎占用和专用/共享显存（PDH）
+  - 磁盘活动、换页速率、页面文件占用、压缩存储和固定磁盘的剩余空间
+
+  进程树按私有字节求和，共享页不会重复计算；用创建时间检查防止进程号复用。
+- `pressure.py` 设定的等级为 NORMAL <70%、MODERATE 70–80%、HIGH 80–90%、CRITICAL >90%。
+  - 可用内存过低、提交量接近上限或负载持续上升时，也会提高等级。
+  - 等级上升立即生效，下降时每次一级，需留出 5 个百分点余量并保持 30 秒。
+  - 阈值可通过 `IPAD_RELAY_PRESSURE` 或 `pressure.json` 设置。
+  - 后台采样器每 5 秒读一次内存。
+- 压力会影响整个系统：
+  - 调度器在 HIGH 时把 `balanced` 按 `memory_first` 处理；在 CRITICAL 时阻止耗内存的本地方案（尊重 `local_only`，但给出警告）。
+  - 队列在 HIGH 时只用一半本地工作进程，CRITICAL 时只用一个。
+  - `ipad_submit` 新增 `peak_mib` 和 `optional`：HIGH 时可选任务等待，CRITICAL 时声明为耗内存的任务也等待。等待的任务留在队列中。
+- 任务数据库升级到第 3 版（`peak_mib`、`optional`），迁移前备份为 `.bak-v2`。2.0 代码仍能打开新数据库。
+
+### Unity 构建
+- `unity_build_status` 按工具识别 Unity 进程树（bee、il2cpp、clang、wasm-ld、wasm-opt、着色器编译器、dotnet、Emscripten 的 node/python），并根据占用 CPU 的工具推断阶段。
+- `unity_build_memory_profile` 以只读方式观测正在运行的构建，记录每个阶段的时长和内存峰值。
+- `unity_build_analyze` 分析 Bee 动作、慢动作、导入、构建结果和工具退出码；路径会脱敏。
+- `unity_build_recommend` 只给建议。
+- `unity_build_queue` 默认只给计划，传入 `start=True` 才运行。
+  - 只构建 `IPAD_RELAY_UNITY_PROJECTS` 中的项目，只使用 6000.3 文档中的参数。
+  - 系统级锁保证同一时间只运行一个编排构建。
+  - 放行前检查内存、剩余提交量和其他批处理构建。
+  - 只等待、绝不终止进程；每次构建都会被剖析，历史数据用于下一次预估。
+- 实测：一次 WebGL 构建在 wasm-opt 阶段私有内存峰值 7.9 GiB（仅 wasm-opt 就有 4.0 GiB），可用内存只剩 1.0 GiB。
+
+### iPad Metal GPU
+- 六个预定义的 float32 内核：fbm 地形噪声、距离场、可分离模糊、matmul、mandelbrot、粒子。
+  - 每个都与 NumPy float32 参考实现比对：除 matmul（严格的 float32 误差界）和距离场（≤ 3 ulp，实测为 0）外都逐位一致。
+  - 不接受 Metal 源代码。拒绝 float64，绝不转换。
+  - 模块每个版本只上传一次；缓冲区有上限；可选选择器会先检查。
+  - CPU 回退需要显式开启。
+- `ipad_metal_compute` 可以把结果（RAW16、PNG、R32、NPY）写入 Unity 项目的 `Assets/`。
+  - 不传 `overwrite=True` 时绝不覆盖不同的内容，也从不改动 `.meta` 和 GUID。
+  - 内容相同的文件会被跳过。
+  - 传输前先比较 iPad 上文件的 SHA-256。
+- A12Z 实测（iPad GPU 内核 / iPad CPU NumPy / PC CPU NumPy，三者 SHA-256 相同）：
+  - fbm 2049²×8 个八度：4.9 毫秒 / 1.54 秒 / 4.06 秒，PC 运行时私有内存峰值 1,032 MiB。
+  - 把 float32 结果传回 PC 用了 13.2 秒；改用 16 位 RAW 时，整个流程只需 8.2–8.5 秒。
+
+### 其他
+- 30 个工具。新增 `check_mcp.py --v21`。测试：146 个。
+
 ## 2.0.0 — 分布式计算（未发布，审阅中）
 
 ### 独立审阅后的修复

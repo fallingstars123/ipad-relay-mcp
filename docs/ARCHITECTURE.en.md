@@ -38,6 +38,12 @@
 | `resources.py` | PC: Windows APIs and nvidia-smi. iPad: a probe script. Every value is labelled measured, estimated or unavailable. | standard library |
 | `transfer.py` | Upload and download between allowed PC folders and the iPad workspace. | standard library |
 | `codex_delegate.py` | Guarded Codex hand-off; refuses to run without an enforced sandbox. | standard library |
+| `winmon.py` (2.1) | Windows memory, commit, CPU, process trees (private bytes, working sets, command lines), PDH counters for GPU, disk, paging and the compression store. | standard library (ctypes) |
+| `pressure.py` (2.1) | Pressure levels with hysteresis and trend, admission, the queue's dispatch gate, the background sampler. | standard library |
+| `unity_build.py` (2.1) | Unity process classification, stage inference, log analysis, per-stage memory profiles, recommendations, the serialized build orchestrator. | standard library |
+| `unity_workspaces.py` (2.2) | Local build workspaces: validation, editor version check from the executable's version resource. | standard library (ctypes) |
+| `unity_assets.py` (2.1) | Safe placement of results under a Unity project's `Assets/` (no overwrite without approval, `.meta` untouched, atomic). | standard library |
+| `metal_backend.py` + `metal/ipad_metal.py` (2.1) | PC: request validation and module upload by SHA-256. iPad: predefined Metal kernels through ctypes, with NumPy float32 references. | standard library; NumPy on the iPad |
 | `ipad_mcp.py` | The MCP server. | `mcp`, `pydantic`, `pywin32` (via `ipad_access.py`) |
 
 Everything except the MCP server runs on the standard library, so the Relay venv stays small. Task code

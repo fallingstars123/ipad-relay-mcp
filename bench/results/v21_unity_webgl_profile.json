@@ -1,0 +1,59 @@
+{
+ "date": "2026-12-16",
+ "what": "Read-only observation of a Unity 6000.3.23f1 WebGL batch build (-job-worker-count 4) started by the user, from its wasm-opt step to exit. Project not named; aggregate numbers only.",
+ "observed_seconds": 116.0,
+ "samples": 110,
+ "interval_s": 1.0,
+ "peak_build_tree_private_mib": 7911,
+ "peak_stage": "wasm-opt optimization",
+ "peak_system_used_mib": 15067,
+ "min_available_mib": 1002,
+ "max_load_percent": 93.77,
+ "max_commit_percent": 94.9,
+ "stages": {
+  "wasm-opt optimization": {
+   "seconds": 92.2,
+   "peak_tree_private_mib": 7911,
+   "min_available_mib": 1002,
+   "peak_private_mib_by_role": {
+    "wasm_opt": 4011,
+    "editor": 3342,
+    "bee": 340,
+    "package_manager": 78,
+    "ilpp": 58,
+    "licensing": 39
+   }
+  },
+  "Emscripten tooling": {
+   "seconds": 4.2,
+   "peak_tree_private_mib": 3977,
+   "min_available_mib": 3448,
+   "peak_private_mib_by_role": {
+    "editor": 3356,
+    "bee": 340,
+    "package_manager": 78,
+    "node": 63,
+    "ilpp": 58,
+    "licensing": 38
+   }
+  },
+  "C# compilation": {
+   "seconds": 13.3,
+   "peak_tree_private_mib": 3909,
+   "min_available_mib": 3403,
+   "peak_private_mib_by_role": {
+    "editor": 3351,
+    "bee": 334,
+    "netcorerun.exe": 178,
+    "package_manager": 78,
+    "ilpp": 58,
+    "licensing": 38
+   }
+  }
+ },
+ "notes": [
+  "A second Unity batch process (not a build) was running at the same time, so system figures include it.",
+  "Stages after wasm-opt were labelled 'C# compilation' by the version that recorded this; the current classifier labels netcorerun/dotnet activity 'managed build tools (dotnet)'.",
+  "The build log of this build had no Bee [n/m] progress lines, so stage timing comes from processes."
+ ]
+}

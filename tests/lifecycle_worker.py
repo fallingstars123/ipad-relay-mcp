@@ -28,6 +28,7 @@ def main():
             if task is None:
                 break
             got.append(task["id"])
+            time.sleep(0.002)  # let the other workers interleave; claims still overlap in time
         store.close()
         print(json.dumps(got), flush=True)
     elif mode == "hold":

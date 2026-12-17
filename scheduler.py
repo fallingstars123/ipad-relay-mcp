@@ -73,7 +73,7 @@ class Env:
     """What the scheduler knows about the devices right now."""
 
     def __init__(self, pc=None, ipad=None, ipad_reachable=False, capabilities=None, session="warm",
-                 history=None, costs=None):
+                 history=None, costs=None, pressure=None):
         self.pc = pc or {}
         self.ipad = ipad or {}
         self.ipad_reachable = ipad_reachable
@@ -81,6 +81,11 @@ class Env:
         self.session = session                   # warm (persistent MCP), cold_direct or cold_mcp
         self.history = history or {}             # (kind, algorithm, device) -> median seconds
         self.costs = dict(DEFAULT_COSTS, **(costs or {}))
+        self.pressure = pressure or {}            # pressure.Tracker.state(): level, thresholds, ...
+
+    @property
+    def pressure_level(self):
+        return self.pressure.get("level") or "NORMAL"
 
     @property
     def pc_available_mib(self):
@@ -157,6 +162,10 @@ def _candidate(profile, algo, device, env):
         avail = env.pc_available_mib
         if peak is not None and avail is not None and peak > 0.9 * avail:
             reasons.append(f"estimated peak {peak:.0f} MiB exceeds 90% of PC available {avail:.0f} MiB")
+        heavy_mib = (env.pressure.get("thresholds") or {}).get("heavy_task_mib", 256.0)
+        if env.pressure_level == "CRITICAL" and peak is not None and peak >= heavy_mib:
+            reasons.append(f"memory pressure CRITICAL: no new memory-intensive local work "
+                           f"(estimated peak {peak:.0f} MiB)")
     return {"algorithm": algo.name, "device": device, "time_s": time_s, "pc_mib": pc_mib,
             "pc_cpu_s": pc_cpu, "compute_s": seconds, "compute_source": s_src,
             "overhead_s": round(overhead, 3), "feasible": not reasons, "blocked_by": reasons, "notes": notes}
@@ -171,7 +180,7 @@ def _key(policy, env):
     if policy == "cpu_relief":
         return lambda c: (cpu(c), t(c))
     if policy == "balanced":
-        mem_w = 2.0 if (env.pc_memory_load or 0) >= 85 else 0.5
+        mem_w = 2.0 if (env.pc_memory_load or 0) >= 85 else 1.0 if env.pressure_level == "MODERATE" else 0.5
         cpu_w = 2.0 if (env.pc_cpu_percent or 0) >= 80 else 0.5
 
         def score(c):
@@ -184,7 +193,14 @@ def decide(profile: TaskProfile, env: Env, policy: str = "balanced"):
     """Return a decision dict: device, algorithm, mode, reasons, alternatives and savings."""
     if policy not in POLICIES:
         raise ValueError(f"policy must be one of {POLICIES}")
+    requested = policy
+    if policy == "balanced" and env.pressure_level in ("HIGH", "CRITICAL"):
+        policy = "memory_first"  # under pressure, the PC's memory is what matters most
     candidates = [_candidate(profile, a, d, env) for a in profile.algorithms for d in ("pc", "ipad")]
+    if requested == "local_only" and env.pressure_level == "CRITICAL":
+        for c in candidates:  # the caller insisted on the PC: warn, do not block
+            c["blocked_by"] = [r for r in c["blocked_by"] if not r.startswith("memory pressure CRITICAL")]
+            c["feasible"] = not c["blocked_by"]
     if policy == "local_only":
         pool = [c for c in candidates if c["device"] == "pc"]
     elif policy == "ipad_only":
@@ -193,6 +209,13 @@ def decide(profile: TaskProfile, env: Env, policy: str = "balanced"):
         pool = candidates
     feasible = [c for c in pool if c["feasible"]]
     decision = {"policy": policy, "kind": profile.kind, "candidates": candidates, "warnings": []}
+    if env.pressure:
+        decision["memory_pressure"] = env.pressure_level
+    if requested != policy:
+        decision["requested_policy"] = requested
+        decision["warnings"].append(f"memory pressure {env.pressure_level}: balanced was applied as memory_first")
+    if requested == "local_only" and env.pressure_level == "CRITICAL":
+        decision["warnings"].append("memory pressure CRITICAL: running locally because local_only was requested")
     if not feasible:
         decision.update(mode="blocked", device=None, algorithm=None,
                         reasons=sorted({r for c in pool for r in c["blocked_by"]}))
