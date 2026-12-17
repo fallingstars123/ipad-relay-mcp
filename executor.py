@@ -311,7 +311,10 @@ def run_local(code, task_id, *, measure=False, timeout=600, python=None, registr
     env = dict(os.environ, IRL_TASK_ID=task_id, IRL_SRC=payload, IRL_HOME=str(home),
                IRL_METRICS=metrics_path, IRL_MEASURE="1" if measure else "0", PYTHONIOENCODING="utf-8")
     started = time.perf_counter()
-    proc = subprocess.Popen([python or relay_config.local_python(), "-I", "-c", _LOCAL_RUNNER], stdout=subprocess.PIPE,
+    proc = subprocess.Popen([python or relay_config.local_python(), "-I", "-c", _LOCAL_RUNNER],
+                            # Own stdin: inside the MCP server, stdin is the protocol pipe, and a child
+                            # that inherits it on Windows blocks while the server waits to read it.
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, env=env, text=True, encoding="utf-8", errors="replace",
                             cwd=str(home))
     registry.add(task_id, proc)

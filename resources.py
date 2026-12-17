@@ -121,7 +121,7 @@ def _nvidia():
         return {"gpu": unavailable("nvidia-smi not found; no NVIDIA GPU data on this PC")}
     q = ["name", "utilization.gpu", "memory.total", "memory.used", "memory.free"]
     try:
-        out = subprocess.run([exe, f"--query-gpu={','.join(q)}", "--format=csv,noheader,nounits"],
+        out = subprocess.run(stdin=subprocess.DEVNULL, args=[exe, f"--query-gpu={','.join(q)}", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=10, check=True).stdout
     except (OSError, subprocess.SubprocessError) as exc:
         return {"gpu": unavailable(f"nvidia-smi failed: {type(exc).__name__}")}
@@ -136,7 +136,7 @@ def _nvidia():
                      "vram_free_mib": metric(num(free), "MiB", method=m)})
     procs = []
     try:
-        apps = subprocess.run([exe, "--query-compute-apps=pid,process_name,used_gpu_memory",
+        apps = subprocess.run(stdin=subprocess.DEVNULL, args=[exe, "--query-compute-apps=pid,process_name,used_gpu_memory",
                                "--format=csv,noheader,nounits"], capture_output=True, text=True,
                               timeout=10, check=True).stdout
         for line in apps.strip().splitlines():

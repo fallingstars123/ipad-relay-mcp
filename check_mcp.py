@@ -1,43 +1,106 @@
-"""Local stdio smoke test using the MCP client SDK. Pass --list to skip iPad calls."""
+"""Local stdio check of the MCP server through the MCP client SDK.
+
+  python check_mcp.py --list   list tools only (no iPad, no token)
+  python check_mcp.py          also call every tool that is safe to call against the iPad
+
+Set IPAD_RELAY_LOCAL_PYTHON to a Python with NumPy for the local and hybrid checks."""
 import asyncio
+import json
 import os
 from pathlib import Path
 import sys
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+TOOLS = {"ipad_pwd", "ipad_python", "ipad_result", "ipad_status", "ipad_capabilities", "ipad_health",
+         "ipad_resources", "ipad_submit", "ipad_progress", "ipad_cancel", "ipad_upload", "ipad_download",
+         "ipad_cleanup", "compute_local", "compute_remote", "compute_auto", "compute_hybrid",
+         "compute_benchmark", "compute_recommend", "ipad_codex_task"}
+PASS = ("IPAD_IP", "LOCALAPPDATA", "IPAD_RELAY_HOME", "IPAD_RELAY_LOCAL_PYTHON", "SYSTEMROOT", "PATH")
 
-async def call(client, name, args):
+
+async def call(client, name, args, expect_error=False):
     result = await client.call_tool(name, args)
-    if result.isError:
-        raise RuntimeError(result.content[0].text)
+    if result.isError and not expect_error:
+        raise RuntimeError(f"{name}: {result.content[0].text}")
+    if expect_error:
+        assert result.isError, f"{name} should have failed"
+        print(name, "-> refused as expected:", result.content[0].text[:120], flush=True)
+        return None
     data = result.structuredContent
-    print(name, ascii(data), flush=True)
+    data = data.get("result", data) if isinstance(data, dict) and set(data) == {"result"} else data
+    print(name, ascii(json.dumps(data, default=str))[:300], flush=True)
     return data
 
 
 async def main():
-    config = StdioServerParameters(env={k: os.environ[k] for k in ("IPAD_IP", "LOCALAPPDATA")}, command=sys.executable, args=["-B", str(Path(__file__).with_name("ipad_mcp.py"))])
+    env = {k: os.environ[k] for k in PASS if k in os.environ}
+    config = StdioServerParameters(env=env, command=sys.executable,
+                                   args=["-B", str(Path(__file__).with_name("ipad_mcp.py"))])
     async with stdio_client(config) as (reader, writer):
         async with ClientSession(reader, writer) as client:
             await client.initialize()
-            names = [tool.name for tool in (await client.list_tools()).tools]
-            print(names, flush=True)
-            assert {"ipad_pwd", "ipad_python", "ipad_result"} <= set(names)
+            names = {tool.name for tool in (await client.list_tools()).tools}
+            print(sorted(names), flush=True)
+            assert TOOLS <= names, TOOLS - names
             if "--list" in sys.argv:
                 return
             data = await call(client, "ipad_pwd", {})
             assert data["status"] == 0 and data["stdout"].strip()
             code = "import sys, math\nprint(sys.version.split()[0])\nprint(math.factorial(20))"
             data = await call(client, "ipad_python", {"code": code})
-            assert data["status"] == 0
-            assert data["stdout"].strip().endswith("2432902008176640000")
+            assert data["status"] == 0 and data["stdout"].strip().endswith("2432902008176640000")
             journal = await call(client, "ipad_result", {"task_id": data["task_id"]})
-            assert journal["state"] == "done" and journal["status"] == 0
-            assert journal["stdout"] == data["stdout"]
+            assert journal["state"] == "done" and journal["status"] == 0 and journal["stdout"] == data["stdout"]
             again = await call(client, "ipad_python", {"code": code, "task_id": data["task_id"]})
-            assert again["status"] != 0 and "already used" in again["stderr"]
+            assert again["recovered"] and again["stdout"] == data["stdout"]
+
+            status = await call(client, "ipad_status", {})
+            assert status["reachable"]
+            health = await call(client, "ipad_health", {})
+            assert health["checks"]["python_numpy_journal"]["ok"]
+            res = await call(client, "ipad_resources", {"device": "both", "top_processes": 3})
+            assert res["pc"]["memory"]["total_bytes"]["source"] == "measured"
+            await call(client, "ipad_capabilities", {})
+
+            square = "import json\nprint(json.dumps(sum(i * i for i in range(10000))))"
+            local = await call(client, "compute_local", {"code": square})
+            remote = await call(client, "compute_remote", {"code": square})
+            assert local["outcome"] == remote["outcome"] == "completed" and local["stdout"] == remote["stdout"]
+            rec = await call(client, "compute_recommend", {"kind": "training", "policy": "memory_first",
+                                                           "pc_seconds": 9, "ipad_seconds": 1})
+            assert rec["device"] == "pc"
+            auto = await call(client, "compute_auto", {"code": square, "kind": "check-square",
+                                                       "policy": "memory_first", "pc_seconds": 0.05,
+                                                       "ipad_seconds": 0.05, "peak_mib": 30})
+            assert auto["result"]["outcome"] == "completed"
+
+            sub = await call(client, "ipad_submit", {"code": "print('queued ok')", "kind": "check"})
+            for _ in range(60):
+                prog = await call(client, "ipad_progress", {"task_id": sub["task_id"]})
+                if prog["state"] not in ("queued", "sent"):
+                    break
+                await asyncio.sleep(0.5)
+            assert prog["outcome"] == "completed" and prog["stdout"] == "queued ok\n"
+            dup = await call(client, "ipad_submit", {"code": "print('queued ok')", "kind": "check",
+                                                     "idempotency_key": "check-" + sub["task_id"]})
+            dup2 = await call(client, "ipad_submit", {"code": "print('queued ok')", "kind": "check",
+                                                      "idempotency_key": "check-" + sub["task_id"]})
+            assert dup["task_id"] == dup2["task_id"] and not dup2["created"]
+            cancel = await call(client, "ipad_cancel", {"task_id": sub["task_id"]})
+            assert cancel["cancelled"] is False
+
+            hybrid = await call(client, "compute_hybrid", {
+                "template": "import json\nprint(json.dumps(sum(range(START, STOP))))", "n_items": 1000,
+                "chunk_size": 250, "ipad_share": 0.5, "validate_rel_tol": 0})
+            assert hybrid["state"] == "completed" and hybrid["result"] == sum(range(1000))
+            bench = await call(client, "compute_benchmark", {"code": square, "runs": 2})
+            assert bench["outputs_agree"]
+            await call(client, "ipad_cleanup", {})
+            await call(client, "ipad_codex_task", {"prompt": "hello"}, expect_error=True)
             print("MCP check passed", flush=True)
+
 
 if __name__ == "__main__":
     asyncio.run(main())

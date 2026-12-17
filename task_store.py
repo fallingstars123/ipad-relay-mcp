@@ -77,9 +77,12 @@ class TaskStore:
         return task
 
     def submit(self, code: str, *, target: str = "ipad", kind: str = "adhoc", task_id=None,
-               idempotency_key=None, measure=False, meta=None):
+               idempotency_key=None, measure=False, meta=None, state="queued"):
         """Queue a task. Return (task, created). A known idempotency key returns the existing
-        task; reusing a key for different code is an error."""
+        task; reusing a key for different code is an error. state="sent" records a task the
+        caller runs itself, so no queue worker picks it up."""
+        if state not in ("queued", "sent"):
+            raise ValueError("a new task starts queued or sent")
         if target not in TARGETS:
             raise ValueError(f"target must be one of {TARGETS}")
         if not isinstance(kind, str) or not 1 <= len(kind) <= 64:
@@ -100,9 +103,9 @@ class TaskStore:
                 raise ValueError(f"task id {tid} already exists")
             self._db.execute(
                 "INSERT INTO tasks (id, idempotency_key, kind, target, state, code, code_sha256, measure,"
-                " meta, created) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)",
-                (tid, idempotency_key, kind, target, code, digest, int(bool(measure)),
-                 json.dumps(meta or {}), time.time()))
+                " meta, created, started) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (tid, idempotency_key, kind, target, state, code, digest, int(bool(measure)),
+                 json.dumps(meta or {}), time.time(), time.time() if state == "sent" else None))
             return self.get(tid), True
 
     def get(self, task_id):
