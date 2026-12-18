@@ -865,11 +865,12 @@ class LiveContext:
         return out
 
     def run_ipad(self, code, kind, timeout):
+        timeout = min(float(timeout), 600.0)  # the iPad side never waits longer than 600 s
         if self._run_ipad_fn:
             out = self._run_ipad_fn(code, None, kind, False, timeout)
         else:
             import executor
-            out = executor.run_ipad(self.transport, code, new_task_id(), timeout=min(timeout, 600),
+            out = executor.run_ipad(self.transport, code, new_task_id(), timeout=timeout,
                                     fetch_metrics=True)
             self._record(out, kind, "ipad", code, False)
         if out.get("outcome") == "unavailable":
