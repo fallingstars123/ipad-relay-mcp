@@ -32,6 +32,7 @@ import pressure
 import relay_client
 import relay_config
 import resources
+import router
 import scheduler
 import transfer
 import unity_assets
@@ -41,7 +42,7 @@ from ipad_commands import OUTPUT_LIMIT, check_task_id, new_task_id, outcome_of, 
 from task_store import TaskStore
 
 TIMEOUT = executor.DEFAULT_TIMEOUT
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 server = FastMCP("iPad Relay")
 
 
@@ -624,6 +625,68 @@ def compute_auto(code: str, kind: str = "adhoc", policy: Policy = "balanced",
     return {"decision": decision, "ran": True, "result": _brief(outcome)}
 
 
+def _router_ctx():
+    """One routing context per server, sharing the transport, queue, pressure tracker and Metal state."""
+    ctx = getattr(rt, "router_ctx", None)
+    if ctx is None:
+        ctx = router.LiveContext(
+            transport=(lambda: rt.transport) if os.environ.get("IPAD_IP") else None, store=rt.store,
+            pressure_fn=rt.pressure_state if os.name == "nt" else None,
+            build_fn=lambda: rt._orchestrator.heavy_stage() if rt._orchestrator else None, metal=rt.metal,
+            run_local_fn=_run_local, run_ipad_fn=_run_ipad,
+            submit_fn=lambda code, target, kind, peak_mib: rt.dispatcher().submit(
+                code, target=target, kind=kind, peak_mib=peak_mib),
+            session="warm")
+        rt.router_ctx = ctx
+    return ctx
+
+
+@tool
+def compute_route(code: Optional[str] = None, kind: str = "adhoc", policy: Policy = "balanced",
+                  device: Literal["auto", "pc", "ipad"] = "auto", plan_only: bool = False,
+                  template: Optional[str] = None, n_items: Optional[int] = None,
+                  reducer: Literal["sum", "concat", "min", "max", "stats", "digest", "none"] = "sum",
+                  metal_kernel: Optional[Literal["fbm", "distance_field", "blur", "matmul", "mandelbrot",
+                                                 "particles"]] = None,
+                  metal_params: Optional[dict[str, Any]] = None, input_bytes: int = 0,
+                  output_bytes: Optional[int] = None, packages: Optional[list[str]] = None,
+                  precision: Literal["any", "float32", "float64", "exact"] = "any",
+                  peak_mib: Optional[float] = None, pc_seconds: Optional[float] = None,
+                  ipad_seconds: Optional[float] = None, side_effects: bool = False, pure: bool = False,
+                  portable: Optional[bool] = None, interactive: bool = False, protected: bool = False,
+                  timeout_s: float = 600, wait_s: float = 0, queue_if_waiting: bool = True,
+                  validate_rel_tol: Optional[float] = None) -> dict[str, Any]:
+    """Automatic routing: describe the job once and leave device='auto'. Give exactly one of
+    code (Python), template (Python reading START/STOP/CHUNK, printing one JSON value last; with
+    n_items) or metal_kernel (+ metal_params). Paths compared: local PC process, iPad Python, a
+    validated float32 Metal kernel, its NumPy reference on the PC, and hybrid (template with
+    pure=True only). Code goes to the iPad only if a static check finds nothing needing this PC
+    and its packages passed a test there. Memory, commit and Unity builds are rechecked just before
+    dispatch, also before a local fallback; work that must wait is queued (queue_if_waiting) or
+    reported as deferred. Only never-started iPad tasks move to the PC, never side-effect jobs; an
+    ambiguous outcome is queried, not re-run. plan_only=True decides without running. The
+    report gives the predicted and actual path, reasons, estimates (labelled), task id, timings,
+    validation and fallback."""
+    job = router.Job(kind=kind, code=code, template=template, n_items=n_items, reducer=reducer,
+                     metal_kernel=metal_kernel, metal_params=metal_params, input_bytes=int(input_bytes or 0),
+                     output_bytes=output_bytes, packages=list(packages or []), precision=precision,
+                     peak_mib=peak_mib, pc_seconds=pc_seconds, ipad_seconds=ipad_seconds, side_effects=side_effects,
+                     pure=pure, portable=portable, protected=protected, interactive=interactive, device=device,
+                     policy=policy, timeout_s=max(1.0, min(float(timeout_s), 7200.0)),
+                     validate_rel_tol=validate_rel_tol)
+    ctx = _router_ctx()
+    if plan_only:
+        report = router.plan(job, ctx)
+        report.pop("_metal_req", None)
+        return report
+    report = router.run(job, ctx, wait_s=max(0.0, min(float(wait_s), 600.0)), queue_on_defer=queue_if_waiting)
+    res = report.get("result") or {}
+    for k in ("stdout", "stderr"):
+        if res.get(k):
+            res[k] = clean(res[k])
+    return report
+
+
 @tool
 def compute_hybrid(template: str, n_items: int,
                    reducer: Literal["sum", "concat", "min", "max", "stats", "digest", "none"] = "sum",
@@ -636,7 +699,8 @@ def compute_hybrid(template: str, n_items: int,
     ipad_share defaults to a split by timing history (else 50/50). Re-running the same
     job_id reuses finished chunks. pure=True lets chunks the iPad could not finish be
     recomputed on the PC. validate_rel_tol recomputes one iPad chunk on the PC and compares."""
-    chunks = partition.plan_chunks(int(n_items), chunk_size=chunk_size, max_chunks=None if chunk_size else 8)
+    # Without chunk_size, 8 equal chunks (plan_chunks alone would return one chunk, which cannot be split)
+    chunks = partition.plan_chunks(int(n_items), chunk_size=chunk_size or max(1, -(-int(n_items) // 8)))
     if ipad_share is None:
         ipad_share = 0.5
         h_pc, h_ip = rt.store.history(kind + "-chunk", "local"), rt.store.history(kind + "-chunk", "ipad")

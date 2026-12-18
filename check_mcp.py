@@ -3,6 +3,8 @@
   python check_mcp.py --list   list tools only (no iPad, no token)
   python check_mcp.py --multi  two servers sharing one queue (no iPad, temporary data folder)
   python check_mcp.py --v21    memory, Unity (read-only) and iPad Metal tools
+  python check_mcp.py --route  automatic routing: plan only, a tiny local job, a memory-heavy job,
+                               a Metal job and a hybrid template (iPad needed for all but the first two)
   python check_mcp.py          also call every tool that is safe to call against the iPad,
                                then the two-server check
 
@@ -19,7 +21,7 @@ from mcp.client.stdio import stdio_client
 
 TOOLS = {"ipad_pwd", "ipad_python", "ipad_result", "ipad_status", "ipad_capabilities", "ipad_health",
          "ipad_resources", "ipad_submit", "ipad_progress", "ipad_cancel", "ipad_upload", "ipad_download",
-         "ipad_cleanup", "compute_local", "compute_remote", "compute_auto", "compute_hybrid",
+         "ipad_cleanup", "compute_local", "compute_remote", "compute_auto", "compute_route", "compute_hybrid",
          "compute_benchmark", "compute_recommend", "ipad_codex_task",
          "system_memory_status", "system_resource_report", "unity_build_status", "unity_build_analyze",
          "unity_build_recommend", "unity_build_queue", "unity_build_memory_profile", "ipad_gpu_capabilities",
@@ -108,7 +110,42 @@ async def v21_check(client):
     print("v2.1 check passed", flush=True)
 
 
+async def route_check(client):
+    """compute_route through a fresh client: decisions and real placement."""
+    names = {tool.name for tool in (await client.list_tools()).tools}
+    assert "compute_route" in names
+    tiny = "print(sum(range(1000)))"
+    plan = await call(client, "compute_route", {"code": tiny, "kind": "check-tiny", "pc_seconds": 0.01,
+                                                "plan_only": True})
+    assert plan["state"] == "planned" and plan["route"] == "local", plan
+    out = await call(client, "compute_route", {"code": tiny, "kind": "check-tiny", "pc_seconds": 0.01})
+    assert out["state"] == "completed" and out["actual"]["device"] == "pc" and "499500" in out["result"]["stdout"]
+    heavy = "import numpy as np\na = np.ones((2048, 2048))\nprint(float(a.sum()))"
+    out = await call(client, "compute_route", {"code": heavy, "kind": "check-heavy", "peak_mib": 700,
+                                               "pc_seconds": 0.5, "output_bytes": 64, "policy": "memory_first"})
+    assert out["state"] == "completed" and "4194304.0" in out["result"]["stdout"], out
+    print("heavy job ran on", out["actual"]["device"], out.get("fallback_used"), flush=True)
+    out = await call(client, "compute_route", {"metal_kernel": "mandelbrot", "kind": "check-metal",
+                                               "metal_params": {"width": 512, "height": 512, "max_iter": 128},
+                                               "policy": "memory_first"})
+    assert out["state"] == "completed" and out["result"]["validation"]["ok"], out
+    print("Metal job ran on", out["actual"]["path"], flush=True)
+    tpl = "import json\nprint(json.dumps(sum(i * i for i in range(START, STOP))))"
+    out = await call(client, "compute_route", {"template": tpl, "n_items": 200000, "pure": True, "kind": "check-hybrid",
+                                               "policy": "hybrid", "pc_seconds": 0.2, "ipad_seconds": 0.2,
+                                               "output_bytes": 64, "validate_rel_tol": 0.0})
+    assert out["state"] == "completed" and out["result"]["value"] == sum(i * i for i in range(200000)), out
+    print("hybrid ran on", out["actual"]["path"], "validation", out["result"].get("validation"), flush=True)
+    print("Route check passed", flush=True)
+
+
 async def main():
+    if "--route" in sys.argv:
+        async with stdio_client(server_config()) as (reader, writer):
+            async with ClientSession(reader, writer) as client:
+                await client.initialize()
+                await route_check(client)
+        return
     if "--multi" in sys.argv:
         await multi_server_check()
         return
