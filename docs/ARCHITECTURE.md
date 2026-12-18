@@ -124,3 +124,22 @@
 ## 数据流
 
 尽量传参数、种子和代码，而不是数据。基准任务发送约 2–10 KB 的命令，接收不到 1 KB 的 JSON。必须传数据时，`transfer.py` 会压缩并校验。Relay 接受约 700 KB 的请求体，因此文件按 256 KiB 分块传输。
+
+## 路由（2.3）
+
+`router.py` 位于调度器和执行器之上；`compute_route`（MCP）和 `route.py`（命令行）只是同一个 `LiveContext` 的两个轻量入口。
+
+```
+任务描述 ──► plan：资格（静态检查、所需包、精度、输出上限）
+                 ├─ 候选 ──► scheduler.decide（策略、历史、本机与 iPad 的实时状态）
+                 └─ 规则：短任务/交互任务留在本机，Unity 构建期间暂停重型本机任务，
+                          混合拆分只用于 pure 模板
+         ──► preflight：派发前一刻再次检查内存、提交量、构建状态，并探测 iPad
+                 ├─ 等待 / 排队 / 延后
+                 └─ 派发 ──► executor.run_local | executor.run_ipad | Metal | JobRunner
+         ──► unavailable：重新通过 preflight 后回退，原 iPad 任务标记为已取代
+         ──► unknown/interrupted：查询一次，绝不重发
+         ──► 报告 + route_history.jsonl（只记录数字）
+```
+
+MCP 服务的上下文共享其传输、任务存储、压力采样器、Metal 模块状态和构建编排器。命令行会自建上下文；它通过进程列表中的构建工具识别正在运行的构建。

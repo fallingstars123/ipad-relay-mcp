@@ -150,3 +150,25 @@ tasks stay local unless the session is warm.
 Prefer sending parameters, seeds and code over data. The benchmark workloads send about 2–10 KB of
 command and receive under 1 KB of JSON. When data must move, `transfer.py` compresses and verifies it.
 The Relay accepts request bodies of about 700 KB, so files move in 256 KiB chunks.
+
+## Routing (2.3)
+
+`router.py` sits on top of the scheduler and the executors; `compute_route` (MCP) and `route.py`
+(CLI) are thin front ends over one `LiveContext`.
+
+```
+job description ──► plan: eligibility (static check, packages, precision, output limit)
+                         ├─ candidates ──► scheduler.decide (policy, history, live PC/iPad state)
+                         └─ rules: short/interactive stays local, Unity build holds heavy local work,
+                                   hybrid only for pure templates
+                ──► preflight: memory, commit, build state, iPad ping (again, right before dispatch)
+                         ├─ wait / queue / defer
+                         └─ dispatch ──► executor.run_local | executor.run_ipad | Metal | JobRunner
+                ──► unavailable: fallback after a fresh preflight, iPad task superseded
+                ──► unknown/interrupted: reconcile once, never re-send
+                ──► report + route_history.jsonl (numbers only)
+```
+
+The MCP server's context shares its transport, task store, pressure sampler, Metal module state and
+build orchestrator. The CLI builds its own; it sees a running build through the build tools in the
+process list.

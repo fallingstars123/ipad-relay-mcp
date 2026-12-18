@@ -72,6 +72,21 @@ states and timings, never source code or tokens. Set `IPAD_RELAY_LOG_LEVEL=OFF` 
 - The editor must exist and its version resource must match the project's Unity version.
 - Existing output is never overwritten by default. Nothing is killed, and `Library/` is never cleaned.
 
+## Automatic routing (2.3)
+
+- The router sends a job's code to the iPad only after a static check rejects code that reads Windows
+  paths or files, starts processes, reads environment variables, uses the network or threads, or
+  runs dynamic code. This keeps accidental access to PC data off the iPad; it is not a sandbox. Code
+  sent to either device still runs with that device's access. Send only code you would run yourself.
+- Package probes import one named package in isolation; package names are checked against a
+  plain identifier pattern before they are used.
+- Routing history (`route_history.jsonl`) keeps kind, path, size bucket, timings and outcome. It
+  never stores code, inputs, outputs, tokens or device addresses.
+- `ipad-route install` writes only inside the named project folder (`.ipad-route.json`, a marked
+  block in `AGENTS.md` and `CLAUDE.md`, backups in `.ipad-route/`). It does not edit global
+  instructions, PATH or settings. `.ipad-route.json` holds no address or credential and is safe to
+  commit.
+
 ## Codex delegation
 
 `ipad_codex_task` is disabled by default, and on current iPadOS it cannot run at all:

@@ -2,6 +2,33 @@
 
 **简体中文** · [English](CHANGELOG.en.md)
 
+## 2.3.0 — 自动路由（未发布，审阅中）
+
+基于 2.2.0。详情：[docs/ROUTING.md](docs/ROUTING.md)。
+
+### 路由
+- 新工具 `compute_route`（共 32 个工具）和 `ipad-route` 命令（`route.py`、`ipad-route.cmd`）共用同一个路由器（`router.py`）：
+  - 只需描述一次任务（类型、数据量、峰值内存、所需包、精度、副作用、能否拆分）；`plan_only` / `plan` 只做决定不运行
+  - 在现有策略下比较本机 Python、iPad Python、已验证的 Metal 内核、其在本机的 NumPy 参考实现，以及明确的混合模板；强制指定的设备总会被遵守
+  - 只有通过保守的静态检查（没有 Windows 路径、文件、进程、环境变量、网络、线程或动态代码），且所需包已在 iPad 上测试通过，代码才会发往 iPad；过期的能力测试结果不被采信
+  - 计入输出大小（`compute_auto` 中按 0 计），超过 Relay 响应上限的输出不走 Relay
+  - 派发前一刻以及任何本机回退之前，都会重新检查内存、提交量和 Unity 构建（由编排器或进程列表识别）；需要等待的任务会排队或延后，绝不直接启动
+  - 只有从未开始的 iPad 任务才会改到本机运行并被标记为已取代；有副作用的任务从不迁移；`unknown` 和 `interrupted` 结果只查询、绝不重发
+  - 报告给出计划设备与实际设备、耗时、校验和回退情况，估算值会标注；`route_history.jsonl` 只记录数字
+- 可撤销的项目加入：`ipad-route install --project <文件夹>` 写入 `.ipad-route.json`，并在 `AGENTS.md` 和 `CLAUDE.md` 中加入带标记的段落；支持试运行、备份和精确的 `uninstall`。
+- `compute_auto` 和 `compute_recommend` 保持不变。
+
+### 修复
+- `compute_hybrid` 未指定 `chunk_size` 时只规划一个分块，因此从未真正拆分；现在默认 8 块。
+
+### Unity 构建
+- 退出码为 0 的构建，若日志报告失败，或输出缺少播放器文件（Windows：`.exe`、`_Data`、`UnityPlayer.dll`；WebGL：`index.html` 以及 loader、wasm、data 和 framework 文件），现在会判定为失败；`keep_copy` 随后恢复之前的输出。
+- 因服务或电脑停止而中断的构建会在下次启动时恢复：不完整的输出被移到一旁，之前的输出被放回原处。仍在运行的 Unity 进程不受影响。不会删除任何内容。
+- `bench/clang_compile_memory.py` 在 Unity 之外，用 Bee 自己的命令、在限制内存的作业对象中测量 IL2CPP 编译阶段。
+
+### 检查
+- `check_mcp.py --route`；`bench/route_acceptance.py`，结果见 `bench/results/v23_routing.json`。
+
 ## 2.2.0 — 构建工作区、16 GB 构建与更快的 GPU 传输（未发布，审阅中）
 
 基于 2.1.0。详情：[docs/UNITY_16GB.md](docs/UNITY_16GB.md)。

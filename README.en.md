@@ -6,7 +6,7 @@
 
 Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay). Send a script directly or use the local stdio Model Context Protocol (MCP) server with Codex or another MCP client.
 
-**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. **Version 2.1** adds Windows memory monitoring, memory pressure levels, Unity build analysis and orchestration, and a validated iPad Metal GPU backend ([details](docs/UNITY_MEMORY.en.md)). **Version 2.2** adds local build workspaces with their own editors, physical-memory admission, an optional 16 GB build profile, a verified study of WebGL link memory, and faster iPad GPU transfers ([details](docs/UNITY_16GB.en.md)). It has 31 tools:
+**Version 2.0** turns the MCP server into a small scheduler for the PC and the iPad. **Version 2.1** adds Windows memory monitoring, memory pressure levels, Unity build analysis and orchestration, and a validated iPad Metal GPU backend ([details](docs/UNITY_MEMORY.en.md)). **Version 2.2** adds local build workspaces with their own editors, physical-memory admission, an optional 16 GB build profile, a verified study of WebGL link memory, and faster iPad GPU transfers ([details](docs/UNITY_16GB.en.md)). **Version 2.3** adds automatic routing: describe a calculation once and `compute_route` (or the `ipad-route` command) chooses local Python, iPad Python, a Metal kernel or a split across both, rechecks memory and Unity builds right before dispatch, and reports where it actually ran ([details](docs/ROUTING.en.md)). It has 32 tools:
 
 | Group | Tools |
 |---|---|
@@ -14,7 +14,7 @@ Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com
 | Status | `ipad_status`, `ipad_health`, `ipad_resources`, `ipad_capabilities` |
 | Queue | `ipad_submit`, `ipad_progress`, `ipad_cancel` (queued and local tasks; Relay cannot cancel a running iPad task) |
 | Files | `ipad_upload`, `ipad_download`, `ipad_cleanup` (off until `IPAD_RELAY_ALLOWED_DIRS` is set) |
-| Compute | `compute_local`, `compute_remote`, `compute_recommend`, `compute_auto`, `compute_hybrid`, `compute_benchmark` |
+| Compute | `compute_route` (2.3, automatic), `compute_local`, `compute_remote`, `compute_recommend`, `compute_auto`, `compute_hybrid`, `compute_benchmark` |
 | PC memory (2.1) | `system_memory_status` (memory, commit and the pressure level), `system_resource_report` |
 | Unity builds (2.1) | `unity_build_status`, `unity_build_memory_profile`, `unity_build_analyze`, `unity_build_recommend`, `unity_build_queue` (plans by default; runs only with `start=True`), `unity_workspaces` (2.2, read-only) |
 | iPad GPU (2.1) | `ipad_gpu_capabilities`, `ipad_metal_compute`, `ipad_metal_benchmark` (predefined float32 kernels, each checked against NumPy) |
@@ -32,7 +32,7 @@ Run Python on an iPad from a Windows PC using [a-Shell Relay](https://github.com
 - PC memory pressure (NORMAL, MODERATE, HIGH, CRITICAL, with hysteresis) steers scheduling and the queue: under HIGH and CRITICAL fewer local tasks start and memory-heavy ones wait. Nothing changes Windows or Unity settings, and no process is ever stopped.
 - Unity builds: a measured WebGL build peaked at 7.9 GiB private memory in wasm-opt and left 1 GiB available. `unity_build_queue` runs requested builds one at a time, only when physical memory, commit and paging allow, never overwrites earlier output, and profiles each stage.
 
-Documentation: [Memory, Unity and iPad GPU (2.1)](docs/UNITY_MEMORY.en.md) · [Unity WebGL on 16 GB (2.2)](docs/UNITY_16GB.en.md) · [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
+Documentation: [Automatic routing (2.3)](docs/ROUTING.en.md) · [Memory, Unity and iPad GPU (2.1)](docs/UNITY_MEMORY.en.md) · [Unity WebGL on 16 GB (2.2)](docs/UNITY_16GB.en.md) · [Architecture](docs/ARCHITECTURE.en.md) · [Security](docs/SECURITY.en.md) ·
 [Benchmarks](docs/BENCHMARKS.en.md) · [Research: iPad GPU and Codex](docs/RESEARCH.en.md) ·
 [Troubleshooting](docs/TROUBLESHOOTING.en.md) · [Changelog](CHANGELOG.en.md)
 
@@ -126,7 +126,7 @@ The direct test should print 5050 in `stdout`. `check_mcp.py` starts the server 
 - a hybrid job with a cross-device check
 - a benchmark, cleanup, and the expected refusal of `ipad_codex_task`
 
-Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad, `check_mcp.py --multi` to check that two servers sharing one queue run each task exactly once, and `check_mcp.py --v21` to check the memory and Unity tools (read-only) and every Metal kernel on the iPad.
+Set `IPAD_RELAY_LOCAL_PYTHON` to a Python with NumPy first. Use `check_mcp.py --list` to list the tools without an iPad, `check_mcp.py --multi` to check that two servers sharing one queue run each task exactly once, `check_mcp.py --v21` to check the memory and Unity tools (read-only) and every Metal kernel on the iPad, and `check_mcp.py --route` to exercise automatic routing (local, iPad, Metal and hybrid).
 
 ## Codex and command-line usage
 
@@ -151,7 +151,7 @@ Get-Content -Raw benchmark.py | & $py direct.py
 
 The benchmark requires NumPy on the iPad. To compare against local execution, run `python benchmark.py` in a Windows Python environment with NumPy installed.
 
-Use `print()` for results. Check `status` even when the request succeeds. The Python tools accept up to 32 KiB of source, and MCP limits each output stream to 32,000 characters. A 50-second network timeout does not cancel a running task. Instead of retrying, call `ipad_result` with the `task_id` from the timeout message. Relay runs one command at a time, so `ipad_result` waits until a running task finishes and then returns its output. If `ipad_result` also times out, the task is still running; check again later. If it returns `interrupted`, the task stopped without finishing, probably because iPadOS suspended a-Shell. Its side effects are unknown: check its outputs or checkpoints before running it again with a new `task_id`.
+Use `print()` for results. Check `status` even when the request succeeds. The Python tools accept up to 32 KiB of source, and MCP limits each output stream to 32,000 characters. `ipad_python` waits 50 seconds for a reply; `compute_remote` and `compute_route` take `timeout_s` (up to 600 seconds on the iPad), and Metal calls wait up to 300 seconds. A timeout does not cancel a running task. Instead of retrying, call `ipad_result` with the `task_id` from the timeout message. Relay runs one command at a time, so `ipad_result` waits until a running task finishes and then returns its output. If `ipad_result` also times out, the task is still running; check again later. If it returns `interrupted`, the task stopped without finishing, probably because iPadOS suspended a-Shell. Its side effects are unknown: check its outputs or checkpoints before running it again with a new `task_id`.
 
 In testing, a 65-second task timed out at 50 seconds, and `ipad_result` returned its output once it finished.
 

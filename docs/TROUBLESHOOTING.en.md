@@ -56,6 +56,18 @@ no tokens). Raise detail with `IPAD_RELAY_LOG_LEVEL=DEBUG`, or turn the file off
 | A build waits on `not paging heavily` | The PC reads many pages from disk while little memory is available | Wait; paging is checked only while under 3 GiB is available. |
 | Every third iPad Python call fails with no output (`iPad step failed:` and nothing after it) | One of a-Shell's interpreter slots is broken. It can follow a `Fatal Python error: _PyImport_Init` in a-Shell, seen after very large answers | Restart a-Shell on the iPad. Reads and chunk stores are retried once; other steps report the failure and are never retried. |
 
+## Automatic routing (2.3)
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `state: deferred` | memory pressure, a Unity build or an offline iPad held the job; nothing was sent | wait and run again, or pass `--wait SECONDS` / `--queue` (MCP queues by default) |
+| `state: blocked` | no path can ever run it (for example `float64` on Metal only, or PC-only code with `device="ipad"`) | read `reasons` and `excluded`; change the job or its declarations |
+| always local | short or `interactive` work, or the static check found something that needs the PC | see `excluded.ipad_python`; declare `portable=True` only if it is really portable |
+| `package ... not tested on ipad` | no capability test or probe yet, or the iPad was unreachable when it was needed | run `ipad_capabilities`, or keep the iPad reachable for the first run (a probe is cached a week) |
+| `state: unknown` | the reply was lost and the iPad journal does not show the result yet | do not re-run it; check `ipad_result(task_id)` later |
+| hybrid ran on one device | chunks the iPad could not run were recomputed on the PC (pure jobs only) | `actual.device` and `result.fallback_to_pc` show this |
+| CLI says the iPad is unreachable while MCP works | `IPAD_IP` is not set in that terminal | set it, or put `"ipad_ip"` in `route_settings.json` in the runtime home |
+
 ## Reverting
 
 - Certificates: `.\generate.ps1 -Rollback` restores the previous client certificate and key.

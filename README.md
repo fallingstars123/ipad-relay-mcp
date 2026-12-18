@@ -8,7 +8,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 
 把适合独立运行的 Python 计算交给 iPad。电脑端支持直接发送脚本，也可以用 Codex 等 MCP 客户端调用以下工具：
 
-**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器。**2.1 版**新增 Windows 内存监控、内存压力等级、Unity 构建分析与编排，以及经过验证的 iPad Metal GPU 后端（[详情](docs/UNITY_MEMORY.md)）。**2.2 版**新增带专用 Editor 的本地构建工作区、基于物理内存的准入、可选的 16 GB 构建配置、经核实的 WebGL 链接内存研究，以及更快的 iPad GPU 传输（[详情](docs/UNITY_16GB.md)）。共 31 个工具：
+**2.0 版**把 MCP 服务器变成了一个小型的电脑与 iPad 调度器。**2.1 版**新增 Windows 内存监控、内存压力等级、Unity 构建分析与编排，以及经过验证的 iPad Metal GPU 后端（[详情](docs/UNITY_MEMORY.md)）。**2.2 版**新增带专用 Editor 的本地构建工作区、基于物理内存的准入、可选的 16 GB 构建配置、经核实的 WebGL 链接内存研究，以及更快的 iPad GPU 传输（[详情](docs/UNITY_16GB.md)）。**2.3 版**新增自动路由：只需描述一次计算，`compute_route`（或 `ipad-route` 命令）就会在本机 Python、iPad Python、Metal 内核或两台设备拆分之间选择，在派发前一刻重新检查内存和 Unity 构建，并报告实际运行位置（[详情](docs/ROUTING.md)）。共 32 个工具：
 
 | 类别 | 工具 |
 |---|---|
@@ -16,7 +16,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 | 状态 | `ipad_status`、`ipad_health`、`ipad_resources`、`ipad_capabilities` |
 | 队列 | `ipad_submit`、`ipad_progress`、`ipad_cancel`（可取消排队中和本地的任务；Relay 无法取消正在运行的 iPad 任务） |
 | 文件 | `ipad_upload`、`ipad_download`、`ipad_cleanup`（设置 `IPAD_RELAY_ALLOWED_DIRS` 之前关闭） |
-| 计算 | `compute_local`、`compute_remote`、`compute_recommend`、`compute_auto`、`compute_hybrid`、`compute_benchmark` |
+| 计算 | `compute_route`（2.3，自动）、`compute_local`、`compute_remote`、`compute_recommend`、`compute_auto`、`compute_hybrid`、`compute_benchmark` |
 | 电脑内存（2.1） | `system_memory_status`（内存、提交量和压力等级）、`system_resource_report` |
 | Unity 构建（2.1） | `unity_build_status`、`unity_build_memory_profile`、`unity_build_analyze`、`unity_build_recommend`、`unity_build_queue`（默认只给计划；传入 `start=True` 才运行）、`unity_workspaces`（2.2，只读） |
 | iPad GPU（2.1） | `ipad_gpu_capabilities`、`ipad_metal_compute`、`ipad_metal_benchmark`（预定义的 float32 内核，每次都与 NumPy 比对） |
@@ -34,7 +34,7 @@ Run trusted Python calculations on an iPad from Windows via a-Shell Relay, direc
 - 电脑内存压力（NORMAL、MODERATE、HIGH、CRITICAL，带迟滞）会影响调度和队列：HIGH 和 CRITICAL 时启动的本地任务更少，耗内存的任务会等待。不会修改 Windows 或 Unity 设置，也绝不终止进程。
 - Unity 构建：实测一次 WebGL 构建在 wasm-opt 阶段私有内存峰值达 7.9 GiB，可用内存只剩 1 GiB。`unity_build_queue` 让请求的构建依次进行，只在物理内存、提交量和换页都允许时启动，绝不覆盖之前的输出，并剖析每个阶段。
 
-文档：[内存、Unity 与 iPad GPU（2.1）](docs/UNITY_MEMORY.md) · [16 GB 上的 Unity WebGL（2.2）](docs/UNITY_16GB.md) · [架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
+文档：[自动路由（2.3）](docs/ROUTING.md) · [内存、Unity 与 iPad GPU（2.1）](docs/UNITY_MEMORY.md) · [16 GB 上的 Unity WebGL（2.2）](docs/UNITY_16GB.md) · [架构](docs/ARCHITECTURE.md) · [安全](docs/SECURITY.md) · [基准测试](docs/BENCHMARKS.md) · [研究：iPad GPU 与 Codex](docs/RESEARCH.md) · [故障排查](docs/TROUBLESHOOTING.md) · [更新日志](CHANGELOG.md)
 
 **先分块。** 如果目标只是降低电脑峰值内存，在电脑上分块处理通常比交给 iPad 更好。[后续实测](#后续实测分块与真实峰值内存)中，分块把电脑工作集峰值从 123 MiB 降到 30 MiB，与直接调用 Relay 的客户端本身相当，端到端也更快。电脑 CPU 正忙于其他工作，且任务能就地生成样本、只返回少量结果（分块统计、参数模拟等）时，再交给 iPad。不能扩展显存、合并内存或直接读取电脑路径。
 
@@ -108,7 +108,7 @@ $env:IPAD_IP = '192.0.2.10'
 - 带跨设备校验的混合任务
 - 基准测试、清理，以及 `ipad_codex_task` 的预期拒绝
 
-先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具；`check_mcp.py --multi` 检查共享同一队列的两个服务器是否每个任务只运行一次；`check_mcp.py --v21` 检查内存和 Unity 工具（只读）以及 iPad 上的全部 Metal 内核。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
+先把 `IPAD_RELAY_LOCAL_PYTHON` 设为装有 NumPy 的 Python。`check_mcp.py --list` 无需 iPad 即可列出工具；`check_mcp.py --multi` 检查共享同一队列的两个服务器是否每个任务只运行一次；`check_mcp.py --v21` 检查内存和 Unity 工具（只读）以及 iPad 上的全部 Metal 内核；`check_mcp.py --route` 演练自动路由（本机、iPad、Metal 和混合拆分）。脚本使用 UTF-8 输入，推荐 PowerShell 7。已配对设备可以跳过密钥生成和导入。
 
 ## Codex 和命令行
 
@@ -131,7 +131,7 @@ Get-Content -Raw benchmark.py | & $py direct.py
 
 `codex mcp add ipad_relay --env "IPAD_IP=$env:IPAD_IP" --env "LOCALAPPDATA=$env:LOCALAPPDATA" -- "$py" -B (Resolve-Path .\ipad_mcp.py).Path` 仍然可用，但不会保留备份。
 
-基准程序需要 iPad 上可用的 NumPy。本地对照可在安装 NumPy 的环境运行 python benchmark.py。代码用 print 输出，检查返回的 status、stdout、stderr。源码限 32 KiB，MCP 每个输出流最多返回 32,000 字符。超时 50 秒不代表远程执行已终止，不要自动重试，改用超时信息中的 `task_id` 调用 `ipad_result`。Relay 一次只运行一条命令，所以 `ipad_result` 会等正在运行的任务结束后再返回输出。若 `ipad_result` 也超时，说明任务仍在运行，稍后再查。若返回 `interrupted`，说明任务未完成就停止了，多半是 iPadOS 挂起了 a-Shell。它的副作用未知：先检查输出或检查点，再决定是否用新的 `task_id` 重新运行。
+基准程序需要 iPad 上可用的 NumPy。本地对照可在安装 NumPy 的环境运行 python benchmark.py。代码用 print 输出，检查返回的 status、stdout、stderr。源码限 32 KiB，MCP 每个输出流最多返回 32,000 字符。`ipad_python` 等待回复 50 秒；`compute_remote` 和 `compute_route` 接受 `timeout_s`（在 iPad 上最多 600 秒）；Metal 调用最多等待 300 秒。超时不代表远程执行已终止，不要自动重试，改用超时信息中的 `task_id` 调用 `ipad_result`。Relay 一次只运行一条命令，所以 `ipad_result` 会等正在运行的任务结束后再返回输出。若 `ipad_result` 也超时，说明任务仍在运行，稍后再查。若返回 `interrupted`，说明任务未完成就停止了，多半是 iPadOS 挂起了 a-Shell。它的副作用未知：先检查输出或检查点，再决定是否用新的 `task_id` 重新运行。
 
 实测中，一个 65 秒的任务在 50 秒时超时，任务结束后 `ipad_result` 返回了它的输出。
 

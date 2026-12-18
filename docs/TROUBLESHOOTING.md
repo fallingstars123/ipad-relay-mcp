@@ -54,6 +54,18 @@
 | 构建在 `not paging heavily` 上等待 | 可用内存很少时，电脑从磁盘读取大量页面 | 稍等；只有可用内存低于 3 GiB 时才检查换页。 |
 | iPad 上每三次 Python 调用就有一次无输出失败（`iPad step failed:` 后面没有内容） | a-Shell 的一个解释器槽位损坏，可能出现在 a-Shell 的 `Fatal Python error: _PyImport_Init` 之后，曾在极大的响应后出现 | 在 iPad 上重启 a-Shell。读取和分块存储会重试一次；其他步骤会报告失败，绝不重试。 |
 
+## 自动路由（2.3）
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `state: deferred` | 内存压力、Unity 构建或 iPad 离线使任务暂缓；没有发送任何内容 | 稍后再运行，或使用 `--wait 秒数` / `--queue`（MCP 默认排队） |
+| `state: blocked` | 没有任何路径能运行它（例如只能走 Metal 的 `float64`，或在 `device="ipad"` 下的仅限本机代码） | 查看 `reasons` 和 `excluded`；修改任务或其声明 |
+| 总在本机运行 | 短任务或 `interactive` 任务，或静态检查发现了依赖本机的内容 | 查看 `excluded.ipad_python`；只有确实可移植时才声明 `portable=True` |
+| `package ... not tested on ipad` | 尚无能力测试或探测结果，或需要时 iPad 不可达 | 运行 `ipad_capabilities`，或在首次运行时保持 iPad 可达（探测结果缓存一周） |
+| `state: unknown` | 回复丢失，iPad 日志中暂无结果 | 不要重新运行；稍后用 `ipad_result(task_id)` 查询 |
+| 混合拆分只在一台设备上运行 | iPad 无法运行的分块在本机重算（仅限 pure 任务） | `actual.device` 和 `result.fallback_to_pc` 会显示 |
+| MCP 正常但命令行说 iPad 不可达 | 该终端未设置 `IPAD_IP` | 设置它，或在运行时目录的 `route_settings.json` 中写入 `"ipad_ip"` |
+
 ## 回退
 
 - 证书：`.\generate.ps1 -Rollback` 恢复上一个客户端证书和密钥。

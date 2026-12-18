@@ -165,3 +165,20 @@ Returning a 16.8 MB float32 array took 13.2 s, which outweighs the compute. Retu
 | 1025×1025 tile | — | 1.34 s |
 
 The GPU kernel took 10 ms of each request. One a-Shell interpreter slot was broken during these runs, so retried reads are included.
+
+### Automatic routing (2.3)
+
+`bench/route_acceptance.py`, 17 December 2026, single runs, raw data in
+[bench/results/v23_routing.json](../bench/results/v23_routing.json). Each placement is what the router
+chose with no device given; "forced onto the PC" is a second run of the same job measured for comparison.
+
+| Job | Router's choice | End to end | Forced onto the PC |
+|---|---|---|---|
+| `sum(range(1000))` | PC | 0.62 s | — |
+| NumPy, 4096×4096 random matrix × 64 columns | iPad Python | 0.89 s | 1.70 s, peak working set 164 MiB, private 790 MiB |
+| Metal fBm 2048², 6 octaves | iPad GPU | 0.85 s (validated bit-exact) | 5.36 s, 430 MiB working set, 1,029 MiB private |
+| Sum of squares, 2 million items, 8 chunks | both | 1.70 s, exact, cross-check digests equal | — |
+
+The private figures are much larger than the working sets: memory is committed but mostly never
+touched (likely per-thread BLAS buffers; not verified), the same pattern as the Unity editor's private bytes. Commit headroom and
+physical memory are separate limits on a 16 GB PC; offloading these jobs relieves both.

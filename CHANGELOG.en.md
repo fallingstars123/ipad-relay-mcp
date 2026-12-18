@@ -2,6 +2,33 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
+## 2.3.0 — Automatic routing (unreleased, in review)
+
+Based on 2.2.0. Details: [docs/ROUTING.en.md](docs/ROUTING.en.md).
+
+### Routing
+- New tool `compute_route` (32 tools) and the `ipad-route` command (`route.py`, `ipad-route.cmd`) share one router (`router.py`):
+  - describe the job once (kind, sizes, peak memory, packages, precision, side effects, splittability); `plan_only` / `plan` decides without running
+  - compares local Python, iPad Python, the validated Metal kernels, their NumPy reference on the PC and explicit hybrid templates, under the existing policies; hard device choices are respected
+  - code goes to the iPad only after a conservative static check (no Windows paths, files, processes, environment, network, threads or dynamic code) and package tests on the iPad; stale capability results are not trusted
+  - output size counts (it was 0 in `compute_auto`), and outputs above the Relay response limit are kept off the Relay
+  - memory, commit and Unity builds (seen by the orchestrator or in the process list) are rechecked right before dispatch and before any local fallback; work that must wait is queued or deferred, never started
+  - only never-started iPad tasks move to the PC and are superseded; side-effect jobs never move; `unknown` and `interrupted` outcomes are queried, never re-sent
+  - reports give the planned and actual device, timings, validation and fallback, with estimates labelled; `route_history.jsonl` keeps numbers only
+- Reversible project opt-in: `ipad-route install --project <folder>` writes `.ipad-route.json` and a marked block in `AGENTS.md` and `CLAUDE.md`, with a dry run, backups and an exact `uninstall`.
+- `compute_auto` and `compute_recommend` are unchanged.
+
+### Fixes
+- `compute_hybrid` without `chunk_size` planned a single chunk, so work was never split; it now uses 8 chunks.
+
+### Unity builds
+- A build that exits 0 now fails when its log reports a failure or its output lacks the player artifacts (Windows: `.exe`, `_Data`, `UnityPlayer.dll`; WebGL: `index.html` and the loader, wasm, data and framework files); `keep_copy` then restores the previous output.
+- A build interrupted by a server or PC stop is recovered on the next start: an incomplete output is moved aside and the previous output put back. A Unity process still running is left alone. Nothing is deleted.
+- `bench/clang_compile_memory.py` measures the IL2CPP compile stage outside Unity with Bee's own commands, in a memory-capped job object.
+
+### Checks
+- `check_mcp.py --route`; `bench/route_acceptance.py` with results in `bench/results/v23_routing.json`.
+
 ## 2.2.0 — Build workspaces, 16 GB builds and faster GPU transfers (unreleased, in review)
 
 Based on 2.1.0. Details: [docs/UNITY_16GB.en.md](docs/UNITY_16GB.en.md).
