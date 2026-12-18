@@ -210,6 +210,19 @@ Bee 自己的跟踪文件（`Library/Bee/backend*.traceevents`）给出精确的
 - 有一个生成文件（invoker table）单独就需要约 1.7 GiB，并决定了该阶段的总耗时。再加上旁边的 7 个典型编译，该阶段峰值约 2.7 GiB（根据上述数字估算）。
 - 这远低于实际构建中测得的 7.9 GiB wasm-opt 峰值。编译阶段并不决定构建能否在 16 GB 上完成，`BEE_BUILD_THREADS=8` 是合理的设置；调低它几乎省不了内存，却会增加耗时。以上均为近似测量，应在第一次获批的构建中确认。
 
+## wasm-opt 与 `BINARYEN_CORES`（在 Unity 之外测量，2.3）
+
+`bench/wasm_opt_memory.py` 在一个限制为 3 GiB 的作业对象中，用 wasm-opt 112（`-O2`，Editor 自带）处理归档 Bee 产物中 69 MiB 的 `build.wasm` 副本。均为单次运行；原始数据见 [bench/results/v23_wasm_opt_cores.json](../bench/results/v23_wasm_opt_cores.json)。
+
+| `BINARYEN_CORES` | 耗时 | 峰值提交量 |
+|---|---|---|
+| 默认（20） | 79.0 秒 | 2,825 MiB |
+| 8 | 78.0 秒 | 2,817 MiB |
+| 4 | 118.8 秒 | 2,805 MiB |
+| 2 | 190.9 秒 | 2,802 MiB |
+
+四次输出逐字节相同。减少线程最多只省 23 MiB（不到 1%），耗时却最多增加到 2.4 倍。因此 `BINARYEN_CORES` 不是降低内存的手段；8 与默认值一样快。输入很可能已经优化过（`-O2` 只缩小了 0.02%），所以绝对峰值低于真实链接时测得的 7.9 GiB；这里展示的是不同核心数之间的比较。
+
 ## 构建结果与恢复（2.3）
 
 - **产物检查。** 只有当 Unity 以 0 退出、日志没有报告失败结果、且输出中包含播放器时，构建才算成功：Windows 需要游戏的 `.exe`（不是崩溃处理程序）、对应的 `_Data` 文件夹和 `UnityPlayer.dll`；WebGL 需要 `index.html`，以及 `Build/` 下非空的 loader、wasm、data 和 framework 文件。两个工作区现有的输出都通过了这项检查。
@@ -234,7 +247,7 @@ Bee 自己的跟踪文件（`Library/Bee/backend*.traceevents`）给出精确的
 
 ## 局限
 
-- 编译阶段的内存只在 Unity 之外测量过（见上文）。`BINARYEN_CORES` 的效果、RuntimeSpeed 和 LTO 模式尚未实测。第一次经批准的构建会测量它们。
+- 编译阶段的内存只在 Unity 之外测量过（见上文）。`BINARYEN_CORES` 已在 Unity 之外测量（见上文）。RuntimeSpeed 和 LTO 模式尚未实测。第一次经批准的构建会测量它们。
 - 内存估算针对构建进程树。构建期间其他程序的内存增长只能由压力等级发现：它能推迟尚未启动的构建，但绝不会中止正在运行的构建。
 - 输出保护需要在工作区中写明输出目录。
 - Relay 无法保持连接，fbm 高度图也压缩不了，因此每 8 MB 约 2 秒的传输时间仍然存在。

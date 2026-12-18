@@ -119,7 +119,7 @@ def main():
     shas = {r.get("output_sha256") for r in rows if r.get("output_sha256")}
     result = {"date": time.strftime("%Y-%m-%d"), "wasm_opt": version, "input_bytes": src.stat().st_size,
               "pass": "-O2", "cap_mib": args.cap_mib, "logical_processors": os.cpu_count(), "runs": rows,
-              "outputs_identical": len(shas) == 1 if len(shas) > 1 else None}
+              "outputs_identical": (len(shas) == 1) if sum(1 for r in rows if r.get("output_sha256")) > 1 else None}
     text = json.dumps(result, indent=1)
     print(text)
     if args.out:

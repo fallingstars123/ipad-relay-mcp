@@ -271,6 +271,25 @@ What this shows:
   Lowering it would save little memory and cost time. These are proxies; the first approved build
   should confirm them.
 
+## wasm-opt and `BINARYEN_CORES` (measured outside Unity, 2.3)
+
+`bench/wasm_opt_memory.py` ran wasm-opt 112 (`-O2`, the editor's own copy) on a copy of the 69 MiB
+`build.wasm` from the archived Bee artifacts, in a job object capped at 3 GiB. Single runs; raw data
+in [bench/results/v23_wasm_opt_cores.json](../bench/results/v23_wasm_opt_cores.json).
+
+| `BINARYEN_CORES` | Time | Peak commit |
+|---|---|---|
+| default (20) | 79.0 s | 2,825 MiB |
+| 8 | 78.0 s | 2,817 MiB |
+| 4 | 118.8 s | 2,805 MiB |
+| 2 | 190.9 s | 2,802 MiB |
+
+All four outputs are byte-identical. Fewer threads save at most 23 MiB (under 1 %) and take up to
+2.4 times as long. `BINARYEN_CORES` is therefore not a memory lever; 8 is as fast as the default.
+The input was most likely already optimized (`-O2` shrank it by 0.02 %), so the absolute peak is
+below the 7.9 GiB measured during the real link. The comparison between core counts is what this
+shows.
+
 ## Build results and recovery (2.3)
 
 - **Artifacts.** A build counts as successful only if Unity exits 0, the log reports no failed
@@ -306,8 +325,8 @@ Restoring is left to the owner.
 
 ## Limitations
 
-- Compile-stage memory was measured outside Unity only (above). The effect of `BINARYEN_CORES`
-  and the RuntimeSpeed or LTO modes are not measured yet. The first approved builds measure them.
+- Compile-stage memory was measured outside Unity only (above). `BINARYEN_CORES` was measured
+  outside Unity (above). The RuntimeSpeed and LTO modes are not measured yet. The first approved builds measure them.
 - The memory estimate is for the build's process tree. Other applications that grow during the
   build are only caught by the pressure levels, which can delay a build that has not started
   but never stop a running one.

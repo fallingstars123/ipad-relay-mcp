@@ -1,0 +1,52 @@
+{
+ "date": "2026-12-17",
+ "wasm_opt": "wasm-opt version 112",
+ "input_bytes": 72658877,
+ "pass": "-O2",
+ "cap_mib": 3072,
+ "logical_processors": 20,
+ "runs": [
+  {
+   "exit_code": 0,
+   "seconds": 78.95,
+   "peak_commit_mib": 2825,
+   "stopped_by_cap": false,
+   "stderr_tail": "",
+   "binaryen_cores": "default",
+   "output_bytes": 72642028,
+   "output_sha256": "dfb50af76988a3dc"
+  },
+  {
+   "exit_code": 0,
+   "seconds": 78.03,
+   "peak_commit_mib": 2817,
+   "stopped_by_cap": false,
+   "stderr_tail": "",
+   "binaryen_cores": 8,
+   "output_bytes": 72642028,
+   "output_sha256": "dfb50af76988a3dc"
+  },
+  {
+   "exit_code": 0,
+   "seconds": 118.77,
+   "peak_commit_mib": 2805,
+   "stopped_by_cap": false,
+   "stderr_tail": "",
+   "binaryen_cores": 4,
+   "output_bytes": 72642028,
+   "output_sha256": "dfb50af76988a3dc"
+  },
+  {
+   "exit_code": 0,
+   "seconds": 190.88,
+   "peak_commit_mib": 2802,
+   "stopped_by_cap": false,
+   "stderr_tail": "",
+   "binaryen_cores": 2,
+   "output_bytes": 72642028,
+   "output_sha256": "dfb50af76988a3dc"
+  }
+ ],
+ "outputs_identical": true,
+ "note": "Input: the build.wasm (69 MiB) that Bee left in the archived artifacts (-O2 shrank it by only 0.02 %, so it was most likely already optimized) of a Unity 6 WebGL game, optimized again with -O2 outside Unity on a copy. Single runs, i7-13700H (20 logical processors), 16 GB."
+}
