@@ -640,6 +640,48 @@ EXPERIMENTAL_ENV = {
 }
 
 
+SUCCESS_RESULTS = {"succeeded", "success", "exiting batchmode successfully now!"}
+
+
+def logged_failure(results):
+    """The build result lines (from analyze_log) that report a failure, if any."""
+    return [r for r in results if r.strip().lower() not in SUCCESS_RESULTS]
+
+
+def check_output(target, folder):
+    """What is missing from a build output for `target`. An empty list means the expected player
+    artifacts are present and non-empty. Checks names and sizes only; it does not run the player."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        return [f"{folder.name} does not exist"]
+    problems = []
+
+    def present(pattern, where=folder, label=None):
+        found = [f for f in where.glob(pattern) if f.is_file() and f.stat().st_size > 0]
+        if not found:
+            problems.append(f"no non-empty {label or pattern} in {where.name}")
+        return found
+    if target == "win64":
+        exes = [f for f in present("*.exe", label="player .exe") if f.name.lower() != "unitycrashhandler64.exe"]
+        if not exes and not any("player .exe" in x for x in problems):
+            problems.append("no player .exe (only the crash handler)")
+        if exes and not any((folder / (e.stem + "_Data")).is_dir() for e in exes):
+            problems.append("no <Game>_Data folder next to the player .exe")
+        present("UnityPlayer.dll")
+    elif target == "webgl":
+        present("index.html")
+        build = folder / "Build"
+        if not build.is_dir():
+            problems.append("no Build folder")
+        else:
+            for pattern, label in (("*.loader.js", "loader (.loader.js)"), ("*.wasm*", "WebAssembly (.wasm)"),
+                                   ("*.data*", "data file (.data)"), ("*.framework.js*", "framework (.framework.js)")):
+                present(pattern, build, label)
+    elif not has_files(folder):
+        problems.append("the output folder has no files")
+    return problems
+
+
 def has_files(path):
     """True for a file or a non-empty folder. The directory handle is closed before returning
     (an open handle would block renaming the folder on Windows)."""
@@ -1101,6 +1143,62 @@ class Orchestrator:
         self._queue = []
         self._worker = None
         self.last_finished = None
+        try:
+            self.recovered = self.recover_interrupted()
+        except Exception as exc:  # never block the orchestrator on recovery
+            self.recovered = [{"error": f"recovery check failed: {type(exc).__name__}: {exc}"}]
+
+    def recover_interrupted(self):
+        """Builds recorded as running whose Unity process is gone were interrupted (server or PC
+        stopped mid-build). For each: if keep_copy moved the previous output aside and the current
+        output is incomplete, move the incomplete output to <folder>.interrupted-<time> and put the
+        previous output back. A still-running Unity process is left alone. Nothing is deleted."""
+        d = relay_config.home() / "unity-builds"
+        if not d.is_dir():
+            return []
+        try:
+            alive = {pid: p["name"].lower() for pid, p in self.winmon.process_table().items()}
+        except Exception:
+            return [{"error": "process table unavailable; interrupted builds were not checked"}]
+        out = []
+        for f in sorted(d.glob("*.json")):
+            try:
+                data = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if data.get("state") != "running":
+                continue
+            pid = data.get("pid")
+            if pid and alive.get(pid) == "unity.exe":
+                out.append({"id": data["id"], "state": "still running", "pid": pid,
+                            "note": "a Unity process from an earlier server is still building; left alone"})
+                continue
+            entry = {"id": data["id"], "state": "interrupted"}
+            kept, folder = data.get("output_kept_as"), data.get("output_folder")
+            if kept and folder and Path(kept).exists():
+                missing = check_output(data.get("target"), folder)
+                if missing:
+                    stamp = time.strftime("%Y%m%d-%H%M%S")
+                    try:
+                        moved = None
+                        if Path(folder).exists():
+                            if has_files(folder):
+                                moved = str(Path(folder).with_name(Path(folder).name + ".interrupted-" + stamp))
+                                os.replace(folder, moved)
+                            else:
+                                _remove_empty_tree(folder)
+                        os.replace(kept, folder)
+                        entry["output_restored"] = {"restored": folder, "from": kept, "incomplete_output_kept_as": moved,
+                                                    "missing": missing}
+                    except OSError as exc:
+                        entry["output_restore_error"] = f"previous output is still in {kept} ({exc}); nothing deleted"
+                else:
+                    entry["note"] = f"the output looks complete; the previous output stays in {kept}"
+            data.update(state="interrupted", recovered_at=time.time(),
+                        **{k: v for k, v in entry.items() if k.startswith("output_")})
+            f.write_text(json.dumps(data, indent=1), encoding="utf-8")
+            out.append(entry)
+        return out
 
     def submit(self, spec, max_wait_s=3600, allow_concurrent=False, profile=None):
         build_id = time.strftime("%Y%m%d-%H%M%S") + f"-{spec['target']}"
@@ -1251,23 +1349,33 @@ class Orchestrator:
                     self._save(job)
                     return
                 job["pid"] = proc.pid
+                self._save(job)  # a running record: lets recover_interrupted() act after a crash
                 profiler = Profiler(self.winmon, proc.pid, interval=1.0, log_path=spec["log_file"])
                 job["profiler"] = profiler
                 profile = profiler.run()
                 job["exit_code"] = proc.wait()
                 job["finished"] = self.last_finished = time.time()
                 job["state"] = "succeeded" if job["exit_code"] == 0 else "failed"
-                out = spec.get("output")
-                if job["state"] == "succeeded" and out and not has_files(Path(out["folder"])):
-                    job["state"] = "failed"  # Unity can exit 0 when the build method only logged an error
-                    job["reasons"] = ["Unity exited with code 0 but the output folder has no files"]
-                if job["state"] == "failed":
-                    self._restore_output(job)
                 try:
                     lines = Path(spec["log_file"]).read_text(encoding="utf-8", errors="replace").splitlines()
                     profile["log"] = analyze_log(lines, None)
                 except OSError:
                     pass
+                out = spec.get("output")
+                failed_results = logged_failure((profile.get("log") or {}).get("results", []))
+                if job["state"] == "succeeded" and failed_results:
+                    job["state"] = "failed"  # the build method logged a failure but Unity still exited 0
+                    job["reasons"] = [f"Unity exited with code 0 but the log reports: {', '.join(failed_results)}"]
+                elif job["state"] == "succeeded" and out and not has_files(Path(out["folder"])):
+                    job["state"] = "failed"  # Unity can exit 0 when the build method only logged an error
+                    job["reasons"] = ["Unity exited with code 0 but the output folder has no files"]
+                elif job["state"] == "succeeded" and out:
+                    missing = check_output(spec["target"], out["folder"])
+                    if missing:
+                        job["state"] = "failed"
+                        job["reasons"] = ["incomplete output: " + "; ".join(missing)]
+                if job["state"] == "failed":
+                    self._restore_output(job)
                 phases = bee_phases(spec["project"], job["started"], job["finished"])
                 if phases:
                     profile["bee_phases"] = {k: {kk: vv for kk, vv in v.items() if kk not in ("start", "end")}
@@ -1289,14 +1397,15 @@ class Orchestrator:
         data = {k: job[k] for k in ("id", "state", "submitted", "started", "finished", "exit_code", "estimate",
                                     "admission", "output_kept_as", "output_restored", "output_restore_error")
                  if k in job}
-        data.update(project=job["spec"]["project"], target=job["spec"]["target"],
+        data.update(pid=job.get("pid"), output_folder=(job["spec"].get("output") or {}).get("folder"),
+                    project=job["spec"]["project"], target=job["spec"]["target"],
                     workspace=job["spec"].get("workspace"), env=job["spec"].get("env"),
                     machine_profile=job["machine_profile"].get("name"),
                     unity_version=job["spec"]["unity_version"], profile=job.get("profile"))
         (d / f"{job['id']}.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
 
     def status(self):
-        out = []
+        out = [dict(r, recovered_on_start=True) for r in getattr(self, "recovered", []) if r]
         for job in self.jobs.values():
             row = {k: job.get(k) for k in ("id", "state", "reasons", "submitted", "started", "finished", "exit_code",
                                            "pid", "output_kept_as", "output_restored", "output_restore_error")}

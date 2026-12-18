@@ -528,6 +528,88 @@ class OrchestratorTests(EnvCase):
         self.assertEqual((out / "Game.exe").read_bytes(), b"old build")
         self.assertIn("output_restored", job)
 
+    def test_exit_zero_with_logged_failure_or_incomplete_output_restores(self):
+        # writes a log that reports failure, exits 0 and leaves a complete-looking output
+        body = ("import os, sys\nout = sys.argv[1]\nos.makedirs(os.path.join(out, 'Game_Data'), exist_ok=True)\n"
+                "for n in ('Game.exe', 'UnityPlayer.dll'):\n    open(os.path.join(out, n), 'wb').write(b'new')\n"
+                "open(os.environ['FAKE_LOG'], 'w').write('Build Finished, Result: Failure.\\n')\nsys.exit(0)\n")
+        orch, spec, out = self._keep_copy_job(body)
+        os.environ["FAKE_LOG"] = spec["log_file"]
+        self.addCleanup(os.environ.pop, "FAKE_LOG", None)
+        job = orch.submit(spec, max_wait_s=30)
+        self._finish(job)
+        self.assertEqual(job["state"], "failed")
+        self.assertIn("log reports: Failure", job["reasons"][0])
+        self.assertEqual((out / "Game.exe").read_bytes(), b"old build")
+        # exit 0, no logged failure, but no UnityPlayer.dll and no _Data folder: incomplete
+        orch, spec, out = self._keep_copy_job_again(
+            "import os, sys\nout = sys.argv[1]\nos.makedirs(out, exist_ok=True)\n"
+            "open(os.path.join(out, 'Game.exe'), 'wb').write(b'new')\nsys.exit(0)\n")
+        job = orch.submit(spec, max_wait_s=30)
+        self._finish(job)
+        self.assertEqual(job["state"], "failed")
+        self.assertIn("incomplete output", job["reasons"][0])
+        self.assertEqual((out / "Game.exe").read_bytes(), b"old build")
+
+    def _keep_copy_job_again(self, body):
+        script = self.root / "fake_unity.py"
+        script.write_text(body, encoding="utf-8")
+        out = self.root / "Win" / "Build" / "Windows"
+        spec = ub.plan(workspace="win", existing_output="keep_copy", log_file=str(self.root / "w2.log"))
+        spec["args"] = [sys.executable, str(script), str(out)]
+        orch = ub.Orchestrator(self.stub(), None, poll_s=0.1)
+        orch.MUTEX = "Local\\ipad-relay-unity-build-test4-" + str(os.getpid()) + str(time.time())
+        return orch, spec, out
+
+    def test_complete_output_succeeds(self):
+        body = ("import os, sys\nout = sys.argv[1]\nos.makedirs(os.path.join(out, 'Game_Data'), exist_ok=True)\n"
+                "for n in ('Game.exe', 'UnityPlayer.dll'):\n    open(os.path.join(out, n), 'wb').write(b'new')\n"
+                "sys.exit(0)\n")
+        orch, spec, out = self._keep_copy_job(body)
+        job = orch.submit(spec, max_wait_s=30)
+        self._finish(job)
+        self.assertEqual(job["state"], "succeeded", job.get("reasons"))
+        self.assertEqual((out / "Game.exe").read_bytes(), b"new")
+        self.assertTrue(Path(job["output_kept_as"]).exists())  # previous output kept, not deleted
+
+    def test_check_output_webgl(self):
+        root = self.root / "web"
+        (root / "Build").mkdir(parents=True)
+        self.assertTrue(ub.check_output("webgl", root))
+        (root / "index.html").write_text("x")
+        for n in ("W.loader.js", "W.wasm.br", "W.data.br", "W.framework.js.br"):
+            (root / "Build" / n).write_bytes(b"x")
+        self.assertEqual(ub.check_output("webgl", root), [])
+        (root / "Build" / "W.wasm.br").write_bytes(b"")
+        self.assertTrue(any("WebAssembly" in p for p in ub.check_output("webgl", root)))
+
+    def test_interrupted_build_is_recovered_on_start(self):
+        out = self.root / "Win" / "Build" / "Windows"
+        kept = out.with_name("Windows.prev-1")
+        kept.mkdir(parents=True)
+        (kept / "Game.exe").write_bytes(b"old build")
+        out.mkdir(parents=True)
+        (out / "half.dll").write_bytes(b"half")
+        d = Path(os.environ["IPAD_RELAY_HOME"]) / "unity-builds"
+        d.mkdir(parents=True, exist_ok=True)
+        rec = {"id": "b1", "state": "running", "pid": 999999, "target": "win64", "output_kept_as": str(kept),
+               "output_folder": str(out)}
+        (d / "b1.json").write_text(json.dumps(rec), encoding="utf-8")
+        stub = self.stub()
+        stub.process_table = lambda: {}
+        orch = ub.Orchestrator(stub, None, poll_s=0.1)
+        self.assertEqual(orch.recovered[0]["state"], "interrupted")
+        self.assertEqual((out / "Game.exe").read_bytes(), b"old build")
+        moved = Path(orch.recovered[0]["output_restored"]["incomplete_output_kept_as"])
+        self.assertEqual((moved / "half.dll").read_bytes(), b"half")
+        self.assertEqual(json.loads((d / "b1.json").read_text(encoding="utf-8"))["state"], "interrupted")
+        # a Unity process that is still alive is left alone
+        rec2 = dict(rec, id="b2", pid=4242)
+        (d / "b2.json").write_text(json.dumps(rec2), encoding="utf-8")
+        stub.process_table = lambda: {4242: {"pid": 4242, "name": "Unity.exe"}}
+        orch = ub.Orchestrator(stub, None, poll_s=0.1)
+        self.assertEqual([r["state"] for r in orch.recovered], ["still running"])
+
     def test_waits_for_memory_and_gives_up_without_killing(self):
         p = self.project()
         os.environ["IPAD_RELAY_UNITY_PROJECTS"] = str(p)
