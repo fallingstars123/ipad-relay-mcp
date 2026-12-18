@@ -244,10 +244,70 @@ So a WebGL build on this PC needs about 11 GiB available (9.1 GiB expected plus 
 reserve) before the 16 GB profile starts it. The earlier unmanaged build ran with less and
 dropped to 1 GiB available at 94 % load.
 
+## C++ compile stage (measured outside Unity, 2.3)
+
+`bench/clang_compile_memory.py` takes the compile commands Bee recorded for the WebGL player (555
+`emcc -O3` actions), copies the generated C++ to a temporary folder and replays a sample at several
+parallelism levels inside one job object capped at 2.5 GiB. It stands in for `BEE_BUILD_THREADS`.
+The editor's own memory is not included. Single runs; raw data in
+[bench/results/v23_clang_compile.json](../bench/results/v23_clang_compile.json).
+
+| Sample | Parallel | Wall time | Peak commit of all compilers | Largest single compiler |
+|---|---|---|---|---|
+| 24 typical files (up to 3.5 MiB of C++) | 1 | 106.7 s | 161 MiB | 141 MiB |
+| | 4 | 32.0 s | 396 MiB | 141 MiB |
+| | 8 | 19.8 s | 629 MiB | 141 MiB |
+| | 16 | 20.0 s | 1,156 MiB | 140 MiB |
+| 12 files evenly by size, with the 25 MiB `Il2CppInvokerTable.cpp` | 1 / 4 / 8 | 88.0 / 49.4 / 43.9 s | 1.72 GiB | 1.70 GiB (that file, 38 s) |
+
+What this shows:
+- A typical compiler process needs about 140 MiB, so 8 parallel compiles need about 0.6 GiB and
+  16 about 1.2 GiB. Going from 8 to 16 gave no speed-up on this 14-core (20-thread) laptop CPU.
+- One generated file, the invoker table, needs about 1.7 GiB alone and sets the wall time of the
+  stage. With 7 typical compiles beside it, the stage peaks around 2.7 GiB (an estimate from these
+  numbers).
+- That is far below the 7.9 GiB wasm-opt peak measured in the real build. The compile stage is not
+  what decides whether a build fits on 16 GB, and `BEE_BUILD_THREADS=8` is a reasonable setting.
+  Lowering it would save little memory and cost time. These are proxies; the first approved build
+  should confirm them.
+
+## Build results and recovery (2.3)
+
+- **Artifacts.** A build counts as successful only if Unity exits 0, the log reports no failed
+  result, and the output holds the player: for Windows the game's `.exe` (not the crash handler),
+  its `_Data` folder and `UnityPlayer.dll`; for WebGL `index.html` and non-empty loader, wasm, data
+  and framework files under `Build/`. Both existing outputs of the workspaces pass this check.
+- **Restore.** With `existing_output="keep_copy"`, the previous output is moved back when Unity
+  cannot start, exits with an error, exits 0 with a logged failure, or leaves an empty or
+  incomplete output. What the failed build wrote is kept beside it as `<folder>.failed-<time>`.
+- **Interrupted builds.** Each running build is recorded with its Unity process id. If the server or
+  the PC stopped during a build, the next start finds the record. If that process is gone, the build
+  is marked interrupted; an incomplete output is moved to `<folder>.interrupted-<time>` and the kept
+  copy is put back. A Unity process that is still running is left alone. Nothing is deleted.
+
+## Archived Library caches (verified, not restored)
+
+The two workspaces' `Library` folders (5.45 GiB and 2.78 GiB) were zipped to another drive on
+16 December. Before anything is restored, both archives were checked read-only:
+
+| | WebGL | Windows |
+|---|---|---|
+| Entries, total bytes | 51,118 files, 5,855,784,486 bytes | 49,845 files, 2,989,511,605 bytes |
+| Matches the archive's own index | yes | yes |
+| CRC check of every entry | 0 failures | 0 failures |
+| Unsafe paths (absolute, `..`, drive letters) | none | none |
+| Root | one: `work/Release1216/<workspace>/Library/` | same |
+| Packages in `PackageCache` vs `packages-lock.json` | 24 of 24 registry packages | 24 of 24 |
+| Newest entry | 16 December 20:53 | 16 December 20:54 |
+
+Restoring needs about 8.2 GiB on C: and the root prefix stripped. Without the caches the first
+build re-imports every asset, which takes longer; its memory use has not been measured.
+Restoring is left to the owner.
+
 ## Limitations
 
-- C++ compilation memory, the effect of `BEE_BUILD_THREADS` and of `BINARYEN_CORES`, and the
-  RuntimeSpeed or LTO modes are not measured yet. The first approved builds measure them.
+- Compile-stage memory was measured outside Unity only (above). The effect of `BINARYEN_CORES`
+  and the RuntimeSpeed or LTO modes are not measured yet. The first approved builds measure them.
 - The memory estimate is for the build's process tree. Other applications that grow during the
   build are only caught by the pressure levels, which can delay a build that has not started
   but never stop a running one.
