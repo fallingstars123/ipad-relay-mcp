@@ -1,0 +1,723 @@
+{
+ "generated": "2026-12-17 17:46:04",
+ "version": "2.3.0",
+ "pc": {
+  "python": "3.10.6",
+  "local_python": "IPAD_RELAY_LOCAL_PYTHON"
+ },
+ "notes": [
+  "recommendation = plan before running; run = what actually happened",
+  "cases with 'simulated' used a simulated observation; everything else is real",
+  "same_job_on_pc forces the job onto this PC to measure the memory it would use"
+ ],
+ "cases": {
+  "1_tiny_local": {
+   "recommendation": {
+    "route": "local",
+    "state": "planned",
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 28.0,
+     "pc_cpu_s": null,
+     "compute_source": "unknown",
+     "label": "estimate"
+    },
+    "reasons": [
+     "policy balanced",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 70%",
+     "PC CPU 18%"
+    ]
+   },
+   "run": {
+    "planned_route": "local",
+    "state": "completed",
+    "actual": {
+     "path": "local",
+     "device": "pc",
+     "dispatch_s": 0.314,
+     "total_s": 0.621,
+     "waited_s": 0.0,
+     "compute_s": 0.023630399999092333,
+     "pc_peak_mib": 16.2
+    },
+    "reasons": [
+     "policy balanced",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 70%",
+     "PC CPU 16%"
+    ],
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 28.0,
+     "pc_cpu_s": null,
+     "compute_source": "unknown",
+     "label": "estimate"
+    },
+    "warnings": [
+     "No timing estimate or history; record one run to improve the choice."
+    ],
+    "result": {
+     "task_id": "0cb481750e3e",
+     "compute_s": 0.023630399999092333,
+     "pc_peak_mib": 16.2,
+     "pc_peak_private_mib": 8.8,
+     "stdout_tail": "499500"
+    }
+   }
+  },
+  "2_memory_heavy_remote": {
+   "recommendation": {
+    "route": "ipad_python",
+    "state": "planned",
+    "estimate": {
+     "time_s": 0.8000053333333333,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "PC estimate x ipad_speed_ratio",
+     "label": "estimate",
+     "savings_vs_best_local": {
+      "pc_mib": 399.0,
+      "pc_cpu_s": 0.55,
+      "extra_time_s": 0.2
+     }
+    },
+    "reasons": [
+     "policy balanced",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 70%",
+     "PC CPU 14%"
+    ]
+   },
+   "run": {
+    "planned_route": "ipad_python",
+    "state": "completed",
+    "actual": {
+     "path": "ipad_python",
+     "device": "ipad",
+     "dispatch_s": 0.508,
+     "total_s": 0.885,
+     "waited_s": 0.0,
+     "compute_s": 0.2546827793121338,
+     "pc_peak_mib": null
+    },
+    "reasons": [
+     "policy balanced",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 70%",
+     "PC CPU 8%"
+    ],
+    "estimate": {
+     "time_s": 0.8000053333333333,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "PC estimate x ipad_speed_ratio",
+     "label": "estimate",
+     "savings_vs_best_local": {
+      "pc_mib": 399.0,
+      "pc_cpu_s": 0.55,
+      "extra_time_s": 0.2
+     }
+    },
+    "result": {
+     "task_id": "616737328d40",
+     "compute_s": 0.2546827793121338,
+     "stdout_tail": "268303930.03"
+    }
+   },
+   "same_job_on_pc": {
+    "planned_route": "local",
+    "state": "completed",
+    "actual": {
+     "path": "local",
+     "device": "pc",
+     "dispatch_s": 0.87,
+     "total_s": 1.698,
+     "waited_s": 0.0,
+     "compute_s": 0.6010088000002725,
+     "pc_peak_mib": 164.4
+    },
+    "reasons": [
+     "policy local_only",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 70%",
+     "PC CPU 9%"
+    ],
+    "estimate": {
+     "time_s": 0.6,
+     "pc_mib": 400,
+     "pc_cpu_s": 0.6,
+     "compute_source": "caller estimate",
+     "label": "estimate"
+    },
+    "result": {
+     "task_id": "b219a26f4214",
+     "compute_s": 0.6010088000002725,
+     "pc_peak_mib": 164.4,
+     "pc_peak_private_mib": 790.3,
+     "stdout_tail": "268303930.03"
+    }
+   }
+  },
+  "3_metal_fbm": {
+   "recommendation": {
+    "route": "ipad_metal",
+    "state": "planned",
+    "estimate": {
+     "time_s": 0.37040900266666665,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "rough estimate",
+     "label": "estimate",
+     "savings_vs_best_local": {
+      "pc_mib": 157.0,
+      "pc_cpu_s": 0.327,
+      "extra_time_s": -0.007
+     }
+    },
+    "reasons": [
+     "policy balanced",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 70%",
+     "PC CPU 8%"
+    ]
+   },
+   "run": {
+    "planned_route": "ipad_metal",
+    "state": "completed",
+    "actual": {
+     "path": "ipad_metal",
+     "device": "ipad",
+     "dispatch_s": 0.461,
+     "total_s": 0.845,
+     "waited_s": 0.0,
+     "compute_s": 0.010495,
+     "pc_peak_mib": null
+    },
+    "reasons": [
+     "policy balanced",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 70%",
+     "PC CPU 8%"
+    ],
+    "estimate": {
+     "time_s": 0.37040900266666665,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "rough estimate",
+     "label": "estimate",
+     "savings_vs_best_local": {
+      "pc_mib": 157.0,
+      "pc_cpu_s": 0.327,
+      "extra_time_s": -0.007
+     }
+    },
+    "result": {
+     "task_id": "17d9aaf2fdbd",
+     "compute_s": 0.010495,
+     "validation": {
+      "mode": "exact",
+      "values": 32768,
+      "mismatches": 0,
+      "ok": true,
+      "scope": "16 sampled rows"
+     },
+     "value": {
+      "shape": [
+       2048,
+       2048
+      ],
+      "dtype": "float32",
+      "min": 0.0969560295343399,
+      "max": 0.9313865900039673,
+      "mean": 0.4905930198233861,
+      "std": 0.12227723875149585,
+      "sha256": "7b9e5b02fb1eb33b9a1a29ced6a5be54429197387275b748915467065e765ad4"
+     },
+     "gpu_kernel_s": 0.00899
+    }
+   },
+   "same_job_on_pc": {
+    "planned_route": "local_reference",
+    "state": "completed",
+    "actual": {
+     "path": "local_reference",
+     "device": "pc",
+     "dispatch_s": 4.548,
+     "total_s": 5.364,
+     "waited_s": 0.0,
+     "compute_s": 4.284026699999231,
+     "pc_peak_mib": 429.7
+    },
+    "reasons": [
+     "policy local_only",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 69%",
+     "PC CPU 14%"
+    ],
+    "estimate": {
+     "time_s": 0.37748735999999994,
+     "pc_mib": 158.0,
+     "pc_cpu_s": 0.37748735999999994,
+     "compute_source": "rough estimate",
+     "label": "estimate"
+    },
+    "result": {
+     "task_id": "28a357d5b31e",
+     "compute_s": 4.284026699999231,
+     "pc_peak_mib": 429.7,
+     "pc_peak_private_mib": 1029.2,
+     "validation": {
+      "mode": "is the reference",
+      "ok": true
+     },
+     "value": {
+      "shape": [
+       2048,
+       2048
+      ],
+      "dtype": "float32",
+      "min": 0.0969560295343399,
+      "max": 0.9313865900039673,
+      "mean": 0.4905930198233861,
+      "std": 0.12227723875149582,
+      "sha256": "7b9e5b02fb1eb33b9a1a29ced6a5be54429197387275b748915467065e765ad4"
+     },
+     "stdout_tail": "930198233861, \"std\": 0.12227723875149582, \"sha256\": \"7b9e5b02fb1eb33b9a1a29ced6a5be54429197387275b748915467065e765ad4\"}}"
+    }
+   }
+  },
+  "4_hybrid_validated": {
+   "recommendation": {
+    "route": "hybrid",
+    "state": "planned",
+    "estimate": {
+     "time_s": null,
+     "label": "estimate"
+    },
+    "reasons": [
+     "split 50/50: no timings yet"
+    ]
+   },
+   "run": {
+    "planned_route": "hybrid",
+    "state": "completed",
+    "actual": {
+     "path": "hybrid",
+     "device": "ipad+pc",
+     "dispatch_s": 1.26,
+     "total_s": 1.696,
+     "waited_s": 0.0,
+     "compute_s": 0.939,
+     "pc_peak_mib": null
+    },
+    "reasons": [
+     "split 50/50: no timings yet"
+    ],
+    "estimate": {
+     "time_s": null,
+     "label": "estimate"
+    },
+    "warnings": [
+     "No timing estimate or history; record one run to improve the choice."
+    ],
+    "result": {
+     "task_id": "job-0bd61a679fda",
+     "compute_s": 0.939,
+     "validation": {
+      "index": 0,
+      "ok": true,
+      "differences": [],
+      "ipad_digest": "bc35e6e95561004b349191d503bf89d51a1f74d8d14f075a01abdc3e40c71e3a",
+      "pc_digest": "bc35e6e95561004b349191d503bf89d51a1f74d8d14f075a01abdc3e40c71e3a"
+     },
+     "value": 2666664666667000000,
+     "fallback_to_pc": [],
+     "busy_s": {
+      "pc": 1.3366,
+      "ipad": 0.9255
+     },
+     "ran_on": [
+      "ipad",
+      "pc"
+     ]
+    }
+   },
+   "exact_expected": true
+  },
+  "5_offline_ipad_only_queued": {
+   "recommendation": {
+    "route": null,
+    "state": "blocked",
+    "estimate": null,
+    "reasons": [
+     "iPad not reachable",
+     "ipad_only: no local fallback is allowed"
+    ]
+   },
+   "run": {
+    "state": "queued",
+    "actual": {
+     "path": null,
+     "total_s": 0.287
+    },
+    "reasons": [
+     "iPad not reachable",
+     "ipad_only: no local fallback is allowed"
+    ],
+    "queued": {
+     "task_id": "f9e23aae983f",
+     "target": "ipad",
+     "created": true,
+     "note": "held in the shared queue until it is safe; follow it with ipad_progress"
+    },
+    "simulated": {
+     "ipad_offline": true
+    }
+   },
+   "after_ipad_back": {
+    "state": "done",
+    "attempts": 1,
+    "stdout": "42",
+    "note": "real dispatcher, real iPad; the offline part was simulated"
+   }
+  },
+  "5b_offline_auto_falls_back": {
+   "recommendation": {
+    "route": "local",
+    "state": "planned",
+    "estimate": {
+     "time_s": 0.6,
+     "pc_mib": 400,
+     "pc_cpu_s": 0.6,
+     "compute_source": "caller estimate",
+     "label": "estimate"
+    },
+    "reasons": [
+     "policy balanced",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 68%",
+     "PC CPU 9%"
+    ]
+   },
+   "run": {
+    "planned_route": "local",
+    "state": "completed",
+    "actual": {
+     "path": "local",
+     "device": "pc",
+     "dispatch_s": 0.807,
+     "total_s": 1.101,
+     "waited_s": 0.0,
+     "compute_s": 0.557733300000109,
+     "pc_peak_mib": 164.6
+    },
+    "reasons": [
+     "policy balanced",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 68%",
+     "PC CPU 9%"
+    ],
+    "estimate": {
+     "time_s": 0.6,
+     "pc_mib": 400,
+     "pc_cpu_s": 0.6,
+     "compute_source": "caller estimate",
+     "label": "estimate"
+    },
+    "simulated": {
+     "ipad_offline": true
+    },
+    "result": {
+     "task_id": "9fceb6b25f89",
+     "compute_s": 0.557733300000109,
+     "pc_peak_mib": 164.6,
+     "pc_peak_private_mib": 790.5,
+     "stdout_tail": "268303930.03"
+    }
+   }
+  },
+  "6_critical_pressure_heavy_local_waits": {
+   "recommendation": {
+    "route": "local",
+    "state": "planned",
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 3000,
+     "pc_cpu_s": null,
+     "compute_source": "unknown",
+     "label": "estimate"
+    },
+    "reasons": [
+     "policy local_only",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 68%",
+     "PC CPU 8%"
+    ]
+   },
+   "run": {
+    "planned_route": "local",
+    "state": "deferred",
+    "actual": {
+     "path": null,
+     "total_s": 0.3
+    },
+    "reasons": [
+     "memory pressure CRITICAL",
+     "memory-intensive (about 3000 MiB)"
+    ],
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 3000,
+     "pc_cpu_s": null,
+     "compute_source": "unknown",
+     "label": "estimate"
+    },
+    "simulated": {
+     "pressure": "CRITICAL"
+    },
+    "warnings": [
+     "memory pressure CRITICAL: running locally because local_only was requested",
+     "No timing estimate or history; record one run to improve the choice."
+    ]
+   }
+  },
+  "6b_critical_pressure_light_local_runs": {
+   "recommendation": {
+    "route": "local",
+    "state": "planned",
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 40,
+     "pc_cpu_s": null,
+     "compute_source": "unknown",
+     "label": "estimate"
+    },
+    "reasons": [
+     "policy local_only",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 68%",
+     "PC CPU 8%"
+    ]
+   },
+   "run": {
+    "planned_route": "local",
+    "state": "completed",
+    "actual": {
+     "path": "local",
+     "device": "pc",
+     "dispatch_s": 0.291,
+     "total_s": 0.592,
+     "waited_s": 0.0,
+     "compute_s": 0.02766709999923478,
+     "pc_peak_mib": 16.2
+    },
+    "reasons": [
+     "policy local_only",
+     "the best local algorithm is at least as good under this policy",
+     "PC memory load 68%",
+     "PC CPU 9%"
+    ],
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 40,
+     "pc_cpu_s": null,
+     "compute_source": "unknown",
+     "label": "estimate"
+    },
+    "simulated": {
+     "pressure": "CRITICAL"
+    },
+    "warnings": [
+     "memory pressure CRITICAL: running locally because local_only was requested",
+     "No timing estimate or history; record one run to improve the choice."
+    ],
+    "result": {
+     "task_id": "cf7e11a7bb15",
+     "compute_s": 0.02766709999923478,
+     "pc_peak_mib": 16.2,
+     "pc_peak_private_mib": 8.7,
+     "stdout_tail": "1"
+    }
+   }
+  },
+  "7_unity_build_portable_heavy_to_ipad": {
+   "recommendation": {
+    "route": "ipad_python",
+    "state": "planned",
+    "estimate": {
+     "time_s": 0.8000053333333333,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "PC estimate x ipad_speed_ratio",
+     "label": "estimate"
+    },
+    "reasons": [
+     "policy memory_first",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 68%",
+     "PC CPU 8%"
+    ]
+   },
+   "run": {
+    "planned_route": "ipad_python",
+    "state": "completed",
+    "actual": {
+     "path": "ipad_python",
+     "device": "ipad",
+     "dispatch_s": 0.534,
+     "total_s": 1.12,
+     "waited_s": 0.0,
+     "compute_s": 0.25548386573791504,
+     "pc_peak_mib": null
+    },
+    "reasons": [
+     "policy memory_first",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 67%",
+     "PC CPU 7%"
+    ],
+    "estimate": {
+     "time_s": 0.8000053333333333,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "PC estimate x ipad_speed_ratio",
+     "label": "estimate"
+    },
+    "excluded": {
+     "local": [
+      "Unity build running (C++ compilation): heavy local work (about 400 MiB) waits until it ends"
+     ]
+    },
+    "simulated": {
+     "build": "C++ compilation"
+    },
+    "warnings": [
+     "Unity build running: balanced applied as memory_first"
+    ],
+    "result": {
+     "task_id": "eba4f5f628c1",
+     "compute_s": 0.25548386573791504,
+     "stdout_tail": "268303930.03"
+    }
+   }
+  },
+  "7b_unity_build_pc_only_heavy_waits": {
+   "recommendation": {
+    "route": null,
+    "state": "blocked",
+    "estimate": null,
+    "reasons": [
+     "declared PC-only (portable=False)",
+     "Unity build running (C++ compilation): heavy local work (about 400 MiB) waits until it ends"
+    ]
+   },
+   "run": {
+    "state": "deferred",
+    "actual": {
+     "path": null,
+     "total_s": 0.279
+    },
+    "reasons": [
+     "declared PC-only (portable=False)",
+     "Unity build running (C++ compilation): heavy local work (about 400 MiB) waits until it ends"
+    ],
+    "excluded": {
+     "ipad_python": [
+      "declared PC-only (portable=False)"
+     ],
+     "local": [
+      "Unity build running (C++ compilation): heavy local work (about 400 MiB) waits until it ends"
+     ]
+    },
+    "simulated": {
+     "build": "C++ compilation"
+    },
+    "warnings": [
+     "Unity build running: balanced applied as memory_first"
+    ]
+   }
+  },
+  "8_ambiguity_rule_float64_metal_refused": {
+   "recommendation": {
+    "route": null,
+    "state": "blocked",
+    "estimate": null,
+    "reasons": [
+     "The iPad GPU has no float64; Metal kernels run in float32 only. float64 work is never converted: run it on a CPU (compute_local or compute_remote).",
+     "no float64 reference path for Metal kernels; write it as Python code"
+    ]
+   },
+   "run": {
+    "state": "blocked",
+    "actual": {
+     "path": null,
+     "total_s": 0.29
+    },
+    "reasons": [
+     "The iPad GPU has no float64; Metal kernels run in float32 only. float64 work is never converted: run it on a CPU (compute_local or compute_remote).",
+     "no float64 reference path for Metal kernels; write it as Python code"
+    ],
+    "excluded": {
+     "ipad_metal": [
+      "The iPad GPU has no float64; Metal kernels run in float32 only. float64 work is never converted: run it on a CPU (compute_local or compute_remote)."
+     ],
+     "local_reference": [
+      "no float64 reference path for Metal kernels; write it as Python code"
+     ]
+    }
+   }
+  },
+  "9_opted_in_project_cli": {
+   "command": "ipad-route run simulate_wear.py --peak-mib 400 --output-bytes 32",
+   "run": {
+    "planned_route": "ipad_python",
+    "state": "completed",
+    "actual": {
+     "path": "ipad_python",
+     "device": "ipad",
+     "dispatch_s": 0.779,
+     "total_s": 2.049,
+     "waited_s": 0.0,
+     "compute_s": 0.2530479431152344,
+     "pc_peak_mib": null
+    },
+    "reasons": [
+     "policy memory_first",
+     "PC memory for the task drops to about 1 MiB",
+     "PC memory load 68%",
+     "PC CPU 11%"
+    ],
+    "estimate": {
+     "time_s": null,
+     "pc_mib": 1.0,
+     "pc_cpu_s": 0.05,
+     "compute_source": "unknown",
+     "label": "estimate",
+     "savings_vs_best_local": {
+      "pc_mib": 399.0,
+      "pc_cpu_s": null,
+      "extra_time_s": null
+     }
+    },
+    "warnings": [
+     "project policy: .ipad-route.json in folder 'route-project-1p76sfmx'",
+     "policy='memory_first' from the project's routing policy",
+     "No timing estimate or history; record one run to improve the choice."
+    ],
+    "result": {
+     "task_id": "94acbf0885a5",
+     "compute_s": 0.2530479431152344,
+     "stdout_tail": "268303930.03"
+    }
+   },
+   "project_files": [
+    ".ipad-route",
+    ".ipad-route.json",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "simulate_wear.py"
+   ]
+  }
+ }
+}
