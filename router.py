@@ -422,7 +422,8 @@ def plan(job, ctx, *, probe=True, notes=()):
         report["simulated"] = dict(ctx.simulated)
     if not algos:
         report.update(state="blocked", reasons=[r for rs in excluded.values() for r in rs])
-        report["transient"] = _any_path_transient(excluded, [])
+        report["waiting_for"] = _waiting_paths(excluded, [], policy)
+        report["transient"] = bool(report["waiting_for"])
         report["plan_s"] = round(time.perf_counter() - started, 3)
         return report
     profile = scheduler.TaskProfile(kind=job.kind, algorithms=algos, input_bytes=int(job.input_bytes or 0),
@@ -434,7 +435,8 @@ def plan(job, ctx, *, probe=True, notes=()):
     report["warnings"] += d.get("warnings", [])
     if d["mode"] == "blocked":
         report.update(state="blocked", reasons=d["reasons"] + [r for rs in excluded.values() for r in rs])
-        report["transient"] = _any_path_transient(excluded, d.get("candidates", []))
+        report["waiting_for"] = _waiting_paths(excluded, d.get("candidates", []), policy)
+        report["transient"] = bool(report["waiting_for"])
         report["plan_s"] = round(time.perf_counter() - started, 3)
         return report
     route = _path(d["algorithm"], d["device"])
@@ -485,13 +487,14 @@ def _transient(reasons):
     return bool(real) and all(any(t in r for t in TRANSIENT) for r in real)
 
 
-def _any_path_transient(excluded, candidates):
-    """True when at least one path is held only by reasons that clear by themselves, so waiting
-    can help. A path excluded for good (not portable, float64 on Metal) does not count."""
+def _waiting_paths(excluded, candidates, policy):
+    """Paths held only by reasons that clear by themselves, so waiting can help. A path excluded for
+    good (not portable, float64 on Metal) or forbidden by the applied policy does not count."""
+    allowed = {"ipad_only": ("ipad",), "local_only": ("pc",)}.get(policy, ("pc", "ipad"))
     per_path = {p: list(r) for p, r in excluded.items()}
     for c in candidates:
         per_path.setdefault(_path(c["algorithm"], c["device"]), []).extend(c["blocked_by"])
-    return any(_transient(reasons) for reasons in per_path.values())
+    return [p for p, reasons in per_path.items() if DEVICE[p] in allowed and _transient(reasons)]
 
 
 def _consider_hybrid(job, policy, d, report):
@@ -526,8 +529,10 @@ def _consider_hybrid(job, policy, d, report):
 
 
 def _fallback_path(job, report, d):
-    """Where an undelivered iPad job may run instead, or None."""
-    if not report["route"] or not report["route"].startswith("ipad") or job.device == "ipad" or job.side_effects:
+    """Where an undelivered iPad job may run instead, or None. The applied policy decides: it is
+    ipad_only for device='ipad' and for policy='ipad_only' with device='auto' alike."""
+    if not report["route"] or not report["route"].startswith("ipad") or job.side_effects or \
+            report["policy_applied"] == "ipad_only":
         return None
     local = [c for c in d["candidates"] if c["device"] == "pc" and c["feasible"]]
     return _path(local[0]["algorithm"], "pc") if local else None
@@ -621,12 +626,21 @@ def run(job, ctx, *, wait_s=0.0, poll_s=5.0, queue_on_defer=False, probe=True, n
     return report
 
 
+def _queue_target(report):
+    """The device a waiting job is queued for; never one the applied policy forbids."""
+    if report["policy_applied"] in ("ipad_only", "local_only"):
+        return "ipad" if report["policy_applied"] == "ipad_only" else "local"
+    if report.get("route"):
+        return "ipad" if report["route"] == "ipad_python" else "local"
+    return "ipad" if report.get("waiting_for") == ["ipad_python"] else "local"
+
+
 def _deferred(job, ctx, report, reasons, transient, waited, queue_on_defer, t0):
     report.pop("_metal_req", None)
     report.update(state="deferred" if transient else "blocked", reasons=reasons, waited_s=round(waited, 1))
     if transient and queue_on_defer and (job.code is not None or job.template is not None):
         code = job.code if job.code is not None else partition.chunk_code(job.template, 0, job.n_items, 0)
-        target = "ipad" if (job.device == "ipad" or report.get("route") == "ipad_python") else "local"
+        target = _queue_target(report)
         task, created = ctx.submit(code, target=target, kind=job.kind, peak_mib=job.peak_mib)
         report.update(state="queued", queued={"task_id": task["id"], "target": target, "created": created,
                                               "note": "held in the shared queue until it is safe; follow it with "

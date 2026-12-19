@@ -43,16 +43,16 @@
 | `portable` | `True` 跳过静态检查；`False` 让任务留在本机 |
 | `interactive` | 简短的交互式工作留在本机 |
 | `device` | `auto`（默认），或强制 `pc` / `ipad`，后者总会被遵守 |
-| `policy` | `balanced`、`memory_first`、`cpu_relief`、`performance_first`、`local_only`、`ipad_only`、`hybrid` |
+| `policy` | `balanced`、`memory_first`、`cpu_relief`、`performance_first`、`local_only`、`ipad_only`、`hybrid`；`ipad_only` 和 `local_only` 与 `device` 具有同等约束力 |
 
 ## 决策过程
 
 1. **资格。** 只有当保守的静态检查没有发现任何依赖本机的内容时，代码才会发往 iPad：Windows 路径、文件访问、`subprocess`、环境变量、网络、线程、`exec`/`eval`、相对导入。并且每个第三方包都必须在 iPad 上测试通过。已知的包使用能力测试（执行一次真实操作）；其他包做一次隔离的导入探测，结果缓存一周。超过一周的能力测试结果不被采信。该检查能排除看得见的问题，但不能证明代码可移植。
 2. **成本。** 沿用现有调度器，按策略比较候选：计算秒数（优先用历史，其次用调用方估算）、Relay 往返、iPad Python 启动、双向传输、本机内存和 CPU。Metal 任务只计算返回的摘要。
 3. **规则。** 在 `balanced` 和 `performance_first` 下，短任务（本机估算少于 0.3 秒）和 `interactive` 任务留在本机。正在运行的 Unity 构建（由编排器或进程列表中的构建工具识别）会暂停重型本机任务，并把 `balanced` 改为 `memory_first`。只有当计时预测至少能快 25% 时才会自动选择混合拆分；`policy="hybrid"` 表示明确要求拆分。
-4. **复查。** 派发前一刻，路由器会重新读取内存、提交量和构建状态，并探测 iPad。内存紧张时，重型本机任务会等待。如果 iPad 不可用，只有在本机通过同样的检查、且任务没有副作用时，才会改在本机运行。
+4. **复查。** 派发前一刻，路由器会重新读取内存、提交量和构建状态，并探测 iPad。在 CRITICAL 压力下，或任务会使可用内存过低时，重型本机任务会等待；在 HIGH 压力下，路由器优先选择 iPad，但仍可能在本机运行。如果 iPad 不可用，只有在本机通过同样的检查、且任务没有副作用时，才会改在本机运行。
 5. **派发与校验。** 本机和 iPad 运行都是有日志记录的任务。Metal 结果必须通过 float32 校验。混合拆分可以在本机重算一个 iPad 分块并比对。
-6. **失败处理。** 未送达的 iPad 任务（从未开始）改在本机运行，并被标记为已取代（superseded），之后永远不会再运行。结果为 `unknown` 或 `interrupted` 的任务只会在 iPad 上查询一次，绝不重发。需要等待的任务会进入队列（MCP 默认），或报告为 `deferred` 且不发送任何内容（命令行默认；可用 `--wait` 和 `--queue` 改变）。
+6. **失败处理。** 在 `ipad_only` 或 `device="ipad"` 下，任务绝不会转到本机：它会被延后、为 iPad 排队（仅限 Python），或报告为 `unavailable`。其他情况下，未送达的 iPad 任务（从未开始）改在本机运行，并被标记为已取代（superseded），之后永远不会再运行。结果为 `unknown` 或 `interrupted` 的任务只会在 iPad 上查询一次，绝不重发。需要等待的任务会进入队列（MCP 默认），或报告为 `deferred` 且不发送任何内容（命令行默认；可用 `--wait` 和 `--queue` 改变）。
 
 每份报告都包含 `route`（计划）、`actual`（实际运行位置及耗时）、`reasons`、`estimate`（标注为估算）、被排除的路径及原因、`fallback_used`、任务编号和校验结果。运行时目录中的 `route_history.jsonl` 只记录数字（类型、路径、规模分档、耗时、结果）。使用模拟观测的运行会被标记，且从不用于估算。
 
@@ -98,6 +98,7 @@
 
 ## 限制
 
+- 构建检测依据的是 Unity 的工具进程。`Unity.ILPP.Runner` 在编辑器打开期间一直运行，因此打开的编辑器也会被视为构建，重型本机任务会等待。其他引擎不会被识别，只受内存检查保护。
 - 静态检查较保守，但不是证明。通过少见 API 读取数据的脚本仍可能被发出；这类代码请声明 `portable=False`。
 - 命令行进程与 MCP 服务不共享状态，因此每次运行都会重新检查 iPad。它排入队列的任务会在某个 MCP 服务的调度器运行时执行。
 - 每种类型和规模需要几次运行积累历史，估算才会比默认值更准。

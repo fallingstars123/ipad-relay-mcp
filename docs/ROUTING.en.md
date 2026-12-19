@@ -46,7 +46,7 @@ Everything is optional; unknown values stay unknown and are reported as assumpti
 | `portable` | `True` skips the static check; `False` keeps the job on this PC |
 | `interactive` | short interactive work stays local |
 | `device` | `auto` (default), or a hard `pc` / `ipad` that is always respected |
-| `policy` | `balanced`, `memory_first`, `cpu_relief`, `performance_first`, `local_only`, `ipad_only`, `hybrid` |
+| `policy` | `balanced`, `memory_first`, `cpu_relief`, `performance_first`, `local_only`, `ipad_only`, `hybrid`; `ipad_only` and `local_only` are as binding as `device` |
 
 ## How it decides
 
@@ -65,11 +65,15 @@ Everything is optional; unknown values stay unknown and are reported as assumpti
    Hybrid is chosen automatically only when timings predict at least a 25 % gain; `policy="hybrid"`
    asks for it.
 4. **Recheck.** Immediately before dispatch the router reads memory, commit and the build state
-   again, and pings the iPad. Heavy local work under pressure waits. If the iPad is gone, the job
+   again, and pings the iPad. Heavy local work waits at
+   CRITICAL pressure, or whenever it would leave too little memory available; at HIGH the router
+   prefers the iPad but may still run it here. If the iPad is gone, the job
    moves to the PC only after the PC passes the same check, and only for jobs without side effects.
 5. **Dispatch and validation.** Local and iPad runs are journaled tasks. Metal results must pass
    their float32 validation. Hybrid can recompute one iPad chunk on the PC and compare.
-6. **Failures.** An undelivered iPad task (never started) runs on the PC and is marked superseded,
+6. **Failures.** Under `ipad_only` or `device="ipad"` nothing ever moves to the PC: the job is
+   deferred, queued for the iPad (Python only) or reported as `unavailable`. Otherwise an
+   undelivered iPad task (never started) runs on the PC and is marked superseded,
    so it can never run later. An `unknown` or `interrupted` outcome is queried once on the iPad and
    never sent again. A job that must wait is queued (MCP default) or reported as `deferred` with
    nothing sent (CLI default; `--wait` and `--queue` change that).
@@ -128,6 +132,9 @@ These are single runs. They show placement and that the rules work; they are not
 
 ## Limits
 
+- Build detection looks for Unity's tools. `Unity.ILPP.Runner` stays alive while the editor is open, so
+  an open editor counts as a build and heavy local work waits. Other engines are not detected; only
+  the memory checks protect them.
 - The static check is conservative but not a proof. A script that reads data through an unusual
   API may still be sent; declare `portable=False` for such code.
 - The CLI process is not shared with the MCP server, so its iPad state is checked on each run. Jobs

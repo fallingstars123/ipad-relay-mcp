@@ -290,6 +290,96 @@ class RouterTest(unittest.TestCase):
         self.assertIsNone(ctx.history.median("k", "local", 2**20, "compute_s"))
 
 
+class LosingContext(FakeContext):
+    """The iPad answers while planning and then goes away: at the final check or at dispatch."""
+
+    def __init__(self, tmp, lose, **kw):
+        super().__init__(tmp, **kw)
+        self.lose = lose
+
+    def ipad_state(self, refresh=False):
+        up, snap = super().ipad_state(refresh)
+        return (up and not (refresh and self.lose == "preflight")), snap
+
+    def run_metal(self, req, timeout):
+        self.calls.append(("metal", req["kernel"]))
+        return {"task_id": "m1", "outcome": self.lose, "error": "down"}, None
+
+
+class IpadOnlyPolicyTest(unittest.TestCase):
+    """policy='ipad_only' is as binding as device='ipad': never the PC, by fallback or by queue."""
+    JOBS = {"python": dict(code=PURE, peak_mib=430, output_bytes=100),
+            "metal": dict(metal_kernel="fbm", metal_params={"width": 256, "height": 256})}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def each(self):
+        for kind, fields in self.JOBS.items():
+            for device in ("auto", "ipad"):
+                with self.subTest(job=kind, device=device):
+                    yield kind, lambda **kw: router.Job(**fields, policy="ipad_only", device=device, **kw)
+
+    def assert_never_local(self, ctx, r):
+        self.assertNotIn("local", [c[0] for c in ctx.calls] + [q[0] for q in ctx.submitted])
+        self.assertNotIn("fallback_used", r)
+
+    def test_plan_offers_no_fallback(self):
+        for _, job in self.each():
+            r = router.plan(job(), FakeContext(self.tmp.name))
+            self.assertEqual(r["device"], "ipad")
+            self.assertIsNone(r["fallback"])
+
+    def test_lost_at_the_final_check_defers(self):
+        for _, job in self.each():
+            ctx = LosingContext(self.tmp.name, "preflight")
+            r = router.run(job(), ctx)
+            self.assertEqual(r["state"], "deferred")
+            self.assertEqual(ctx.calls, [])
+            self.assert_never_local(ctx, r)
+
+    def test_undelivered_or_unknown_is_reported_and_not_run_elsewhere(self):
+        for result in ("unavailable", "unknown"):
+            for _, job in self.each():
+                ctx = LosingContext(self.tmp.name, result, ipad_results=[outcome("ip1", result)])
+                r = router.run(job(), ctx)
+                self.assertEqual(r["state"], result)
+                self.assertEqual(len(ctx.calls), 1)
+                self.assert_never_local(ctx, r)
+
+    def test_offline_queues_python_for_the_ipad_only(self):
+        for lose, up in (("preflight", True), ("offline", False)):
+            for kind, job in self.each():
+                ctx = LosingContext(self.tmp.name, lose, ipad_up=up)
+                r = router.run(job(), ctx, queue_on_defer=True)
+                self.assertEqual([q[0] for q in ctx.submitted], ["ipad"] if kind == "python" else [])
+                self.assertEqual(r["state"], "queued" if kind == "python" else "deferred")
+                self.assert_never_local(ctx, r)
+
+    def test_waiting_for_the_pc_does_not_keep_a_forbidden_job_alive(self):
+        # Never portable, and a build holds the PC path: ipad_only can never run it, so it is blocked
+        ctx = FakeContext(self.tmp.name, build={"stage": "link"})
+        r = router.run(router.Job(code="import subprocess", policy="ipad_only", peak_mib=1500), ctx,
+                       queue_on_defer=True)
+        self.assertEqual(r["state"], "blocked")
+        self.assertEqual(ctx.submitted, [])
+
+    def test_other_policies_still_fall_back_to_the_pc(self):
+        for lose in ("preflight", "unavailable"):
+            ctx = LosingContext(self.tmp.name, lose, ipad_results=[outcome("ip1", "unavailable")])
+            r = router.run(router.Job(code=PURE, policy="memory_first", pc_seconds=2, ipad_seconds=3,
+                                      peak_mib=1500, output_bytes=100), ctx)
+            self.assertEqual((r["state"], r["route"]), ("completed", "local"))
+            self.assertEqual(r["fallback_used"]["from"], "ipad_python")
+
+    def test_job_the_pc_cannot_run_is_queued_for_the_ipad(self):
+        ctx = FakeContext(self.tmp.name, ipad_up=False, packages={("pc", "shapely"): False})
+        r = router.run(router.Job(code="import shapely\nprint(1)"), ctx, queue_on_defer=True)
+        self.assertEqual(r["state"], "queued")
+        self.assertEqual(ctx.submitted[0][0], "ipad")
+
+
 class RecoveryAndStalenessTest(unittest.TestCase):
     def test_interrupted_task_recovered_by_query_not_rerun(self):
         with tempfile.TemporaryDirectory() as tmp:

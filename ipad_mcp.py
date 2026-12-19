@@ -42,7 +42,7 @@ from ipad_commands import OUTPUT_LIMIT, check_task_id, new_task_id, outcome_of, 
 from task_store import TaskStore
 
 TIMEOUT = executor.DEFAULT_TIMEOUT
-VERSION = "2.3.0"
+VERSION = "2.3.1"
 server = FastMCP("iPad Relay")
 
 
@@ -663,7 +663,8 @@ def compute_route(code: Optional[str] = None, kind: str = "adhoc", policy: Polic
     pure=True only). Code goes to the iPad only if a static check finds nothing needing this PC
     and its packages passed a test there. Memory, commit and Unity builds are rechecked just before
     dispatch, also before a local fallback; work that must wait is queued (queue_if_waiting) or
-    reported as deferred. Only never-started iPad tasks move to the PC, never side-effect jobs; an
+    reported as deferred. Only never-started iPad tasks move to the PC, never side-effect jobs and
+    never under policy='ipad_only' or device='ipad'; an
     ambiguous outcome is queried, not re-run. plan_only=True decides without running. The
     report gives the predicted and actual path, reasons, estimates (labelled), task id, timings,
     validation and fallback."""
