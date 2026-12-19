@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from helpers import ROOT  # noqa: F401
 import unity_assets
@@ -497,7 +498,15 @@ class OrchestratorTests(EnvCase):
         end = time.time() + 30
         while time.time() < end and job["state"] not in ("succeeded", "failed", "not started"):
             time.sleep(0.1)
-        time.sleep(0.3)  # _restore_output and _save run right after the state changes
+        if job["state"] != "not started":  # _restore_output (which may retry for seconds) runs before the final _save
+            record = ub.relay_config.home() / "unity-builds" / f"{job['id']}.json"
+            while time.time() < end:
+                try:
+                    if json.loads(record.read_text(encoding="utf-8"))["state"] == job["state"]:
+                        break
+                except (OSError, ValueError):
+                    pass
+                time.sleep(0.1)
 
     def test_keep_copy_is_put_back_when_the_build_fails(self):
         orch, spec, out = self._keep_copy_job(
@@ -582,6 +591,24 @@ class OrchestratorTests(EnvCase):
         self.assertEqual(ub.check_output("webgl", root), [])
         (root / "Build" / "W.wasm.br").write_bytes(b"")
         self.assertTrue(any("WebAssembly" in p for p in ub.check_output("webgl", root)))
+
+    def test_move_retries_a_short_lock_and_reports_a_lasting_one(self):
+        src, dst = self.root / "a", self.root / "b"
+        src.mkdir()
+        real, calls = os.replace, []
+
+        def locked_twice(a, b):
+            calls.append(1)
+            if len(calls) < 3:
+                raise PermissionError(5, "locked")
+            return real(a, b)
+        with mock.patch.object(ub.os, "replace", locked_twice):
+            ub._move(src, dst)
+        self.assertTrue(dst.is_dir() and not src.exists())
+        with mock.patch.object(ub.os, "replace", side_effect=PermissionError(5, "locked")):
+            with self.assertRaises(PermissionError):
+                ub._move(dst, src, wait_s=0.2)
+        self.assertTrue(dst.is_dir())
 
     def test_interrupted_build_is_recovered_on_start(self):
         out = self.root / "Win" / "Build" / "Windows"

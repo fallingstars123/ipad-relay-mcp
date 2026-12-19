@@ -682,6 +682,19 @@ def check_output(target, folder):
     return problems
 
 
+def _move(src, dst, wait_s=10.0):
+    """Rename an output folder. Windows refuses for a moment while a virus scanner still has a new
+    .exe inside open (about 0.4 s measured), so access errors are retried until wait_s is over."""
+    deadline = time.monotonic() + wait_s
+    while True:
+        try:
+            return os.replace(src, dst)
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
+
+
 def has_files(path):
     """True for a file or a non-empty folder. The directory handle is closed before returning
     (an open handle would block renaming the folder on Windows)."""
@@ -1184,10 +1197,10 @@ class Orchestrator:
                         if Path(folder).exists():
                             if has_files(folder):
                                 moved = str(Path(folder).with_name(Path(folder).name + ".interrupted-" + stamp))
-                                os.replace(folder, moved)
+                                _move(folder, moved)
                             else:
                                 _remove_empty_tree(folder)
-                        os.replace(kept, folder)
+                        _move(kept, folder)
                         entry["output_restored"] = {"restored": folder, "from": kept, "incomplete_output_kept_as": moved,
                                                     "missing": missing}
                     except OSError as exc:

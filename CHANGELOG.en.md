@@ -2,7 +2,18 @@
 
 [简体中文](CHANGELOG.md) · **English**
 
-## 2.3.0 — Automatic routing (unreleased, in review)
+## 2.3.1 — `ipad_only` never runs on the PC (unreleased)
+
+### Fixes
+- `compute_route` / `ipad-route` with `policy="ipad_only"` and the default `device="auto"` could still run on the PC when the iPad disappeared after planning, and queued Python jobs for the PC when it was offline. Fallback and queue targets now follow the applied policy; `device="ipad"` was already correct.
+- An `ipad_only` job that can never run on the iPad is now `blocked` instead of waiting for the PC to become free.
+- A job the PC cannot run (for example a missing package) is queued for the iPad, not the PC.
+- Recovery of an interrupted Windows build now retries for up to 10 s when a folder is briefly locked. A virus scanner can hold a new `.exe` for a moment (about 0.4 s measured); recovery gave up at once and left the previous output in its kept folder. Nothing was lost.
+
+### Documentation
+- What HIGH and CRITICAL pressure do to heavy local work, and that an open Unity editor counts as a build.
+
+## 2.3.0 — Automatic routing
 
 Based on 2.2.0. Details: [docs/ROUTING.en.md](docs/ROUTING.en.md).
 
