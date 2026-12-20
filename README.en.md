@@ -105,6 +105,16 @@ Run `generate.ps1` only for initial setup. It refuses to overwrite an existing c
 3. Run `relay on` and then `relay status`. Compare the **client CA** SHA-256 fingerprint with the hash printed by the generation script.
 4. Copy only the public `.relay-cert.pem` from Documents back to the PC. Save it outside the repository as `ipad-server.pem` in Downloads.
 
+### Reconnecting after a Wi-Fi or DHCP change
+
+Upgrade with `& $py -m pip install -r requirements.txt` and restart the MCP server once. Keep the original `IPAD_IP` as the Windows credential lookup key and initial address hint. Changing it selects a different credential. A new Windows login still requires local token entry.
+
+Each request checks the current private IPv4 LAN. It tries the last authenticated address for this certificate, the original hint, then mDNS for `relay.local.`. If there is no usable answer, it looks for TCP 8765 on that subnet (at most the local /22, 48 simultaneous TCP probes, 10-second cooldown per process after an unsuccessful search). Hosts need not advertise mDNS. Use only on trusted networks where device discovery is permitted. Client isolation, a VPN default route or a larger network can prevent discovery.
+
+Only a successful authenticated Relay response updates `%LOCALAPPDATA%\aShellRelay\address-<certificate SHA256>.txt`. It contains one IPv4 address. The client checks the pinned leaf and hostname on every connection. A rejected token stops the request. A lost response after submission uses the existing task journal rules. Reconnection happens on demand, without a background polling service.
+
+An iPad bound to a specific old IP cannot accept connections at a new IP. For roaming **only on trusted isolated networks**, [a-Shell](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay) supports a one-time `bind` of `0.0.0.0` in `~/Documents/.relay.json`. This listens on **all IPv4 interfaces**. Keep `mutualTLS` true, port 8765 and the existing token and CA. Stop Relay before editing and restart it afterwards. Never forward the port. Turn Relay off before joining an untrusted network. The PC client never changes the listener or pairing.
+
 ### 3. Verify the server and test both clients
 
 Run the commands below one at a time. At the import prompt, enter the **server certificate** SHA-256 fingerprint shown directly on the iPad by `relay status`. This fingerprint differs from the client CA fingerprint.
@@ -165,7 +175,7 @@ python -m unittest discover -s tests
 
 ## Security and cleanup
 
-- Keep mutual TLS enabled. The client verifies the imported server certificate and the hostname `relay.local` while connecting to the configured IP. Relay also requires a client certificate and token.
+- Keep mutual TLS enabled. The client verifies the imported server certificate and the hostname `relay.local` at every candidate address. Relay also requires a client certificate and token.
 - Never expose the Relay port to the public internet. Run `relay off` on the iPad when finished.
 - Only connect trusted clients. Output redaction cannot guarantee that secrets stay hidden. Keep keys, tokens, configuration files and logs out of Git and public issues.
 - File transfer is off until `IPAD_RELAY_ALLOWED_DIRS` names the folders it may use, and it always refuses credential-like files. See [Security](docs/SECURITY.en.md).

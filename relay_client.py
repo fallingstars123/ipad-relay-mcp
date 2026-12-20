@@ -1,6 +1,8 @@
-"""a-Shell Relay client. Python 3.10+, standard library only."""
+"""a-Shell Relay client. Python 3.10+, verified LAN discovery."""
 import argparse
 import getpass
+import hashlib
+import hmac
 import http.client
 import ipaddress
 import json
@@ -12,9 +14,10 @@ import ssl
 import sys
 from urllib.parse import quote
 
+import relay_discovery as discovery
+from relay_discovery import NAME, PORT
+
 BASE = Path(os.environ["LOCALAPPDATA"]) / "aShellRelay"
-NAME = "relay.local"
-PORT = 8765
 
 
 class RelayUnavailable(ConnectionError):
@@ -37,13 +40,18 @@ class RelayRejected(RuntimeError):
 
 
 class RelayConnection(http.client.HTTPSConnection):
-    def __init__(self, ip, context, timeout):
+    def __init__(self, ip, context, timeout, source, pin):
         super().__init__(NAME, PORT, timeout=timeout, context=context)
-        self.ip = str(ipaddress.ip_address(ip))
+        self.ip = str(ipaddress.IPv4Address(ip))
+        self.source_address = (source, 0)
+        self.pin = pin
 
     def connect(self):
-        with socket.create_connection((self.ip, PORT), self.timeout) as raw:
+        with socket.create_connection((self.ip, PORT), self.timeout, self.source_address) as raw:
             self.sock = self._context.wrap_socket(raw, server_hostname=NAME)
+            if not hmac.compare_digest(self.sock.getpeercert(binary_form=True), self.pin):
+                self.close()
+                raise ssl.SSLCertVerificationError("Relay leaf certificate mismatch")
 
 
 def run(ip: str, command: str, *, cwd=None, timeout=30, token=None,
@@ -58,20 +66,40 @@ def run(ip: str, command: str, *, cwd=None, timeout=30, token=None,
         raise ValueError("Missing or invalid RELAY_TOKEN")
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-    ctx.load_verify_locations(cafile=str(server_cert))
+    pem = Path(server_cert).read_text(encoding="ascii").strip()
+    if pem.count("-----BEGIN ") != 1:
+        raise ValueError("Expected a single paired Relay leaf certificate")
+    pin = ssl.PEM_cert_to_DER_cert(pem)
+    # Only this non-CA leaf can authenticate a server during the TLS handshake.
+    # No system roots. OpenSSL verifies the peer before sending the client cert.
+    ctx.load_verify_locations(cadata=pin)
+    if ctx.cert_store_stats()["x509_ca"]:
+        raise ValueError("Expected a Relay leaf certificate, not a CA")
+    cache = BASE / ("address-" + hashlib.sha256(pin).hexdigest() + ".txt")
     ctx.load_cert_chain(BASE / "client.pem", BASE / "client.key")
     headers = {"X-Token": token, "Content-Type": "text/plain; charset=utf-8"}
     if cwd:
         headers["X-Cwd"] = quote(cwd, safe="/~")
-    conn = RelayConnection(ip, ctx, timeout)
+
+    def dial(address, source, budget):
+        candidate = RelayConnection(address, ctx, budget, source, pin)
+        try:
+            candidate.connect()
+            candidate.sock.settimeout(timeout)
+            return candidate
+        except Exception:
+            candidate.close()
+            raise
+
+    conn = None
     try:
         try:
-            conn.connect()
+            conn = discovery.connect(ip, cache, dial, timeout)
         except ssl.SSLCertVerificationError as exc:
-            raise RelayUnavailable(f"TLS verification failed for {NAME}: {exc.verify_message}. "
+            raise RelayUnavailable(f"TLS verification failed for {NAME}: {exc}. "
                                    "Check the imported iPad certificate.") from exc
         except OSError as exc:
-            raise RelayUnavailable(f"Cannot reach Relay at {ip}:{PORT} ({exc}). Is a-Shell in the "
+            raise RelayUnavailable(f"Cannot reach paired Relay on LAN port {PORT} ({exc}). Is a-Shell in the "
                                    "foreground with Relay on?") from exc
         try:
             conn.request("POST", "/run", body=body, headers=headers)
@@ -86,9 +114,11 @@ def run(ip: str, command: str, *, cwd=None, timeout=30, token=None,
         if (not isinstance(result, dict) or type(result.get("status")) is not int
                 or not all(isinstance(result.get(k), str) for k in ("stdout", "stderr"))):
             raise ValueError("Unexpected Relay response")
+        discovery.remember(cache, conn.ip)
         return {k: result[k] for k in ("stdout", "stderr", "status")}
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
 
 
 if __name__ == "__main__":

@@ -13,8 +13,8 @@ service. It is protected by mutual TLS, a token and a trusted LAN, and only trus
 
 - **Mutual TLS and certificate checks are never disabled.** The client pins the iPad's server certificate
   (`.relay-cert.pem`) and the hostname `relay.local`. Relay requires the client certificate and the token.
-- **Relay stays on the LAN.** Never forward port 8765 or expose it to the internet. Set `bind` in
-  `.relay.json` to the iPad's LAN address rather than a wildcard, and run `relay off` when finished.
+- **Relay stays on the LAN.** Never forward port 8765 or expose it to the internet. Prefer a fixed LAN bind.
+  Roaming with `0.0.0.0` exposes every IPv4 interface. Use only on isolated trusted LANs and run `relay off` before leaving.
 - **The token stays in Windows Credential Manager.** `ipad_access.credential()` reads it at call time.
   Nothing in this project prints, logs, exports or commits it.
 - **Certificates are renewed only when needed.** `generate.ps1 -Renew` issues a new client certificate

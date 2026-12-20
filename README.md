@@ -131,6 +131,16 @@ Get-Content -Raw benchmark.py | & $py direct.py
 
 `codex mcp add ipad_relay --env "IPAD_IP=$env:IPAD_IP" --env "LOCALAPPDATA=$env:LOCALAPPDATA" -- "$py" -B (Resolve-Path .\ipad_mcp.py).Path` 仍然可用，但不会保留备份。
 
+### Wi-Fi 或 DHCP 换址后自动重连
+
+升级时执行一次 `& $py -m pip install -r requirements.txt` 并重启 MCP 服务。保留最初配对时的 `IPAD_IP`，它仍是 Windows 凭据查找标识和初始地址提示。换网无需修改它。重新登录 Windows 后仍需在本地输入 Token。
+
+每次调用都会重新识别默认路由所在的私有 IPv4 网络。先试该证书上次认证成功的地址和初始地址，再通过 mDNS 查询 `relay.local.`。若无法连接，仅在当前子网查找 TCP 8765，最多覆盖本机所在的 /22，每批最多 48 个 TCP 探测，完整搜索失败后每个进程冷却 10 秒。无需 iPad 发布 mDNS。仅在允许设备发现的可信网络使用。无线客户端隔离、VPN 默认路由或过大的子网可能导致发现失败。
+
+每次连接都校验证书和主机名。只有认证成功并收到有效响应后，才将单个 IPv4 地址写入 `%LOCALAPPDATA%\aShellRelay\address-<证书 SHA256>.txt`。Token 被拒绝时停止请求。提交后丢失响应时，沿用原有任务日志恢复规则。按需重连，不启动后台轮询服务。
+
+iPad 如果固定监听旧 IP，换址后无法接收新连接。要在**可信且隔离的网络**间漫游，可按 [a-Shell 文档](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay) 一次性在 iPad 执行 `relay off`，将 `~/Documents/.relay.json` 的 `bind` 改为 `0.0.0.0`，保留原 Token、CA、端口 8765 和 `mutualTLS: true`，再执行 `relay on`。这会监听**所有 IPv4 接口**。禁止端口转发，接入不可信网络前关闭 Relay。电脑客户端不会修改监听范围或配对。
+
 基准程序需要 iPad 上可用的 NumPy。本地对照可在安装 NumPy 的环境运行 python benchmark.py。代码用 print 输出，检查返回的 status、stdout、stderr。源码限 32 KiB，MCP 每个输出流最多返回 32,000 字符。`ipad_python` 等待回复 50 秒；`compute_remote` 和 `compute_route` 接受 `timeout_s`（在 iPad 上最多 600 秒）；Metal 调用最多等待 300 秒。超时不代表远程执行已终止，不要自动重试，改用超时信息中的 `task_id` 调用 `ipad_result`。Relay 一次只运行一条命令，所以 `ipad_result` 会等正在运行的任务结束后再返回输出。若 `ipad_result` 也超时，说明任务仍在运行，稍后再查。若返回 `interrupted`，说明任务未完成就停止了，多半是 iPadOS 挂起了 a-Shell。它的副作用未知：先检查输出或检查点，再决定是否用新的 `task_id` 重新运行。
 
 实测中，一个 65 秒的任务在 50 秒时超时，任务结束后 `ipad_result` 返回了它的输出。

@@ -1,2 +1,4 @@
 mcp>=1.12,<2
 pywin32>=306
+ifaddr>=0.2,<1
+zeroconf>=0.136,<1
