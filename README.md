@@ -76,6 +76,27 @@ python benchmark.py        # 整张网格
 python benchmark.py 16     # 每块 16 行
 ```
 
+## 项目实测
+
+### City Core Lite · 两项任务并行
+
+电脑复核三个城市方案的同时，另一项任务检查面积分配、货车转弯和净距。把检查交给 iPad 后，六轮中电脑端最高的新增工作集从 70.02 降到 35.85 MiB（**下降 48.8%**），平均总用时从 3.111 增至 3.916 秒。内存紧张时可以这样分流，追求最短用时则优先使用电脑上优化过的几何算法。
+
+### Brass & Timber · Unity WebGL 构建期间的辅助计算
+
+构建前做了五组交替顺序的配对测试。每次用 NumPy 对同一张 4096 × 4096 浮点网格计算四邻域均值，只返回四个校验值。五组校验值均一致。
+
+| 五次运行的平均值 | 电脑本地 | 自动选择 iPad |
+|---|---:|---:|
+| 辅助任务在电脑端的工作集峰值 | 240.66 MiB | 43.66 MiB |
+| 端到端耗时 | 2.650 秒 | 2.477 秒 |
+
+辅助任务的电脑端峰值平均减少 **197.0 MiB（81.9%）**。iPad 在五组中有三组更快。随后，在一次完整 WebGL 构建期间，脚本又异步提交了五次任务。`memory_first` 全部选中 iPad，无排队或回退，与构建累计重叠 13.85 秒。
+
+Unity 编译和链接全程留在电脑上。只测了一次完整构建，无法据此判断构建提速或整机内存降幅。
+
+[中文交互报告](bench/results/brass-timber.html)（下载后用浏览器打开） · [15 次任务记录](bench/results/brass-timber.csv)
+
 ## Windows 配对
 
 准备 Python 3.10+、OpenSSL 3（或带 OpenSSL 3 的 Git for Windows）和支持 [Relay 的完整版 a-Shell](https://github.com/holzschu/a-shell#run-commands-remotely-with-relay)。在仓库根目录打开 PowerShell。把示例地址改为 iPad 实际 IPv4 地址，每次新开终端重新设置。

@@ -1,0 +1,16 @@
+id,group,state,requested,policy,actual,matches,fallback,queue_s,compute_s,wall_s,ws_peak_MiB,ws_mean_MiB,pc_cpu_s,overlap_s
+pair-00,pc,completed,pc,local_only,pc,True,False,0.0,0.49716,2.5504,248.25,51.74,1.42188,0
+pair-01,ipad,completed,auto,memory_first,ipad,True,False,0.0,0.34528,2.6666,43.04,37.41,0.79688,0
+pair-02,ipad,completed,auto,memory_first,ipad,True,False,0.0,0.18919,2.3333,42.91,37.41,0.70312,0
+pair-03,pc,completed,pc,local_only,pc,True,False,0.0,0.49708,2.6586,243.83,49.04,1.35938,0
+pair-04,pc,completed,pc,local_only,pc,True,False,0.0,0.46477,2.3882,228.37,49.25,1.3125,0
+pair-05,ipad,completed,auto,memory_first,ipad,True,False,0.0,0.23737,2.525,42.73,37.38,0.82812,0
+pair-06,ipad,completed,auto,memory_first,ipad,True,False,0.0,0.24826,2.4017,43.01,36.9,0.6875,0
+pair-07,pc,completed,pc,local_only,pc,True,False,0.0,0.53268,2.4627,228.12,52.17,1.42188,0
+pair-08,pc,completed,pc,local_only,pc,True,False,0.0,0.67176,3.1905,254.72,52.62,1.65625,0
+pair-09,ipad,completed,auto,memory_first,ipad,True,False,0.0,0.24394,2.4604,46.61,36.94,0.84375,0
+web1-during-start,async,completed,auto,memory_first,ipad,True,False,0.0,0.23355,2.3775,43.61,37.33,0.73438,2.3775
+web1-during-import,async,completed,auto,memory_first,ipad,True,False,0.0,0.22213,2.6667,42.49,35.78,0.71875,2.6667
+web1-during-shader,async,completed,auto,memory_first,ipad,True,False,0.0,0.23168,2.7498,43.21,36.22,0.92188,2.7498
+web1-during-cpp,async,completed,auto,memory_first,ipad,True,False,0.0,0.26502,3.7177,43.75,36.04,0.78125,3.7177
+web1-during-link,async,completed,auto,memory_first,ipad,True,False,0.0,0.2666,2.3369,45.45,37.85,0.5,2.3369

@@ -80,6 +80,27 @@ python benchmark.py        # whole grid
 python benchmark.py 16     # 16 rows per chunk
 ```
 
+## Project case studies
+
+### City Core Lite · Two concurrent jobs
+
+While the PC reviewed three city layouts, a second job checked area allocations, truck turns and clearances. Moving those checks to the iPad reduced the highest incremental Windows working set across six rounds from 70.02 to 35.85 MiB (**48.8% lower**). Mean elapsed time rose from 3.111 to 3.916 seconds. Offload these checks when memory is tight. For the shortest turnaround, use the optimized PC geometry code.
+
+### Brass & Timber · Auxiliary work during a Unity WebGL build
+
+Before the build, we ran five pairs of NumPy jobs, alternating which device went first. Each job averaged the four neighbors of each interior point in the same 4096 × 4096 float grid. Only four check values came back, and all four matched in every pair.
+
+| Mean across five runs | Local PC | Router selected iPad |
+|---|---:|---:|
+| Peak Windows working set for the auxiliary job | 240.66 MiB | 43.66 MiB |
+| End-to-end time | 2.650 s | 2.477 s |
+
+The auxiliary job used **197.0 MiB less peak PC memory on average (81.9%)**. The iPad finished sooner in three of five pairs. During one full WebGL build, a script submitted five more jobs asynchronously. The `memory_first` policy routed all five to the iPad with no queue delay or fallback. They overlapped the build by 13.85 seconds in total.
+
+Unity compilation and linking stayed on Windows. A single build cannot establish a build speedup or a reduction in system-wide peak memory.
+
+[Interactive report in Chinese](bench/results/brass-timber.html) (download and open in a browser) · [All 15 job measurements](bench/results/brass-timber.csv)
+
 ## Pair an iPad with Windows
 
 You need Python 3.10 or later, OpenSSL 3 (also available with Git for Windows), and the full version of a-Shell with Relay support. Use a trusted local network. Keep a-Shell in the foreground because iPadOS may suspend it when the screen locks.
